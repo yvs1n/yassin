@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect x="2" y="2" width="60" height="60" rx="15" fill="#0b0c10" stroke="rgba(255,255,255,0.18)" stroke-width="2"/>
+  <!-- Architectural Y -->
+  <path d="M13 19L21.5 33.5V46" stroke="#f7f7f8" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M30 19L21.5 33.5" stroke="#f7f7f8" stroke-width="4.2" stroke-linecap="square"/>
+  <!-- Architectural R -->
+  <path d="M36.5 46V19H44.8C48.8 19 51.4 21.4 51.4 25.3C51.4 29.2 48.8 31.6 44.8 31.6H36.5" stroke="#f7f7f8" stroke-width="4.2" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M44.2 31.6L51.5 46" stroke="#f7f7f8" stroke-width="4.2" stroke-linecap="square"/>
+  <!-- Signal Accent Dot -->
+  <circle cx="51" cy="13.5" r="3.2" fill="#5ea2ff"/>
+</svg>

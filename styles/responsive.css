@@ -67,20 +67,25 @@
         height: auto;
     }
 
-    /* 3. Chat dock constrained with dedicated right column for nav buttons */
-    .twin-dock-wrapper {
+    /* 3. Tablet-safe chat dock (901px–1140px keeps vertical nav clear on left) */
+    .twin-dock-wrapper,
+    .twin-dock-wrapper.is-expanded {
         position: absolute;
-        bottom: 1.2rem;
-        left: 0.85rem;
-        right: 4.8rem;
-        width: auto;
+        bottom: 1.4rem;
+        left: 50%;
+        right: auto;
+        width: min(620px, calc(100vw - 140px));
         max-width: none;
-        transform: none;
+        transform: translateX(-50%);
         margin: 0;
         z-index: 10;
     }
 
-    .twin-dock-card {
+    .twin-dock-wrapper.is-collapsed .twin-dock-card {
+        padding: 0.36rem 0.45rem 0.36rem 0.85rem;
+    }
+
+    .twin-dock-wrapper.is-expanded .twin-dock-card {
         --dock-radius: 14px;
         --dock-pad: 10px;
         padding: var(--dock-pad) 0.75rem;
@@ -104,8 +109,8 @@
     }
 
     .twin-chip {
-        font-size: 0.62rem;
-        padding: 0.3rem 0.55rem;
+        font-size: 0.68rem;
+        padding: 0.32rem 0.65rem;
         white-space: nowrap;
         flex-shrink: 0;
     }
@@ -115,7 +120,7 @@
     }
 
     .twin-input-field {
-        font-size: 0.75rem;
+        font-size: 16px;
     }
 
     .twin-submit-btn {
@@ -126,14 +131,14 @@
     /* 4. Navigation buttons in dedicated right column */
     .mobile-nav-controls {
         position: fixed;
-        bottom: 1.2rem;
+        bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
         right: 0.85rem;
         z-index: 9000;
     }
 
     .nav-btn {
-        width: 3.2rem;
-        height: 3.2rem;
+        width: 3.1rem;
+        height: 3.1rem;
         font-size: 1.1rem;
     }
 
@@ -141,6 +146,17 @@
     .hero-socials.social-sidebar,
     .hero-quick-bar {
         display: none;
+    }
+}
+
+@media (max-width: 900px) {
+    .twin-dock-wrapper,
+    .twin-dock-wrapper.is-expanded {
+        bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+        left: 0.85rem;
+        right: 4.8rem;
+        width: auto;
+        transform: none;
     }
 }
 
