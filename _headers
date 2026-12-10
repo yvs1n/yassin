@@ -1,0 +1,43 @@
+# Global security headers
+/*
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: SAMEORIGIN
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# HTML entrypoints: always revalidate so new deploys land immediately
+/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/index.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/404.html
+  Cache-Control: public, max-age=300
+
+# Versioned CSS stylesheets (?v=...) can be cached immutably
+/styles/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Static JS/data modules & media (long browser TTL with safe revalidation window)
+/components/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/data/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/script.js
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
+
+/img/*
+  Cache-Control: public, max-age=2592000, stale-while-revalidate=604800
+
+/cv.pdf
+  Cache-Control: public, max-age=86400, must-revalidate
+
+/llms.txt
+  Cache-Control: public, max-age=3600, must-revalidate
+
+# Keep legacy archive out of search indexes
+/old/*
+  X-Robots-Tag: noindex, nofollow

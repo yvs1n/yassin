@@ -145,24 +145,11 @@ document.addEventListener('DOMContentLoaded', function () {
             if (activeProjectSrc === newSrc) return;
 
             if (activeProjectSrc) {
-                // DIP: Already showing another image
-                gsap.to(cursorImgContainer, { 
-                    opacity: 0, 
-                    scale: 0.8, 
-                    duration: 0.12, 
-                    ease: "power1.inOut",
-                    overwrite: true,
-                    onComplete: () => {
-                        cursorImg.src = newSrc;
-                        activeProjectSrc = newSrc;
-                        gsap.to(cursorImgContainer, { 
-                            opacity: 1, 
-                            scale: 1, 
-                            duration: 0.3, 
-                            ease: "power2.out"
-                        });
-                    }
-                });
+                // Keep the floating preview frame rock-steady; swap image source in place
+                gsap.killTweensOf(cursorImgContainer);
+                gsap.set(cursorImgContainer, { opacity: 1, scale: 1 });
+                cursorImg.src = newSrc;
+                activeProjectSrc = newSrc;
             } else {
                 // FIRST REVEAL
                 cursorImg.src = newSrc;
@@ -181,25 +168,36 @@ document.addEventListener('DOMContentLoaded', function () {
 
         window.setProjectPreview = setProjectPreview;
 
-        const previewTargets = document.querySelectorAll('.project-row, .flagship-card');
+        const previewTargets = document.querySelectorAll('.project-row, .flagship-row');
         previewTargets.forEach(target => {
             target.addEventListener('mouseenter', () => {
                 const src = target.getAttribute('data-cursor-img');
                 if (src) setProjectPreview(src);
             });
             target.addEventListener('mouseleave', (e) => {
-                if (e.relatedTarget && e.relatedTarget.closest && (e.relatedTarget.closest('.project-row') || e.relatedTarget.closest('.flagship-card'))) {
+                if (e.relatedTarget && e.relatedTarget.closest && (e.relatedTarget.closest('.project-row') || e.relatedTarget.closest('.flagship-row'))) {
                     return;
                 }
                 setProjectPreview(null);
             });
         });
 
+        // Direction-aware hover wipe for Flagships, Projects & Experience rows (smooth UP & DOWN)
+        document.querySelectorAll('.flagship-row, .project-row, .timeline-row').forEach(row => {
+            const setEdgeOrigin = (e) => {
+                const rect = row.getBoundingClientRect();
+                const midY = (rect.top + rect.bottom) * 0.5;
+                row.style.setProperty('--wipe-origin', e.clientY <= midY ? 'top' : 'bottom');
+            };
+            row.addEventListener('mouseenter', setEdgeOrigin, { passive: true });
+            row.addEventListener('mouseleave', setEdgeOrigin, { passive: true });
+        });
+
         // Interactive Hover States (Coordinated)
         const interactiveElements = document.querySelectorAll('a, button, .magnetic-btn, .magnetic-skill, .magnetic-link, .nav-link, .close-modal, .scroll-indicator, .social-link');
         interactiveElements.forEach(el => {
             // Skip if it's inside a preview item to avoid cursor state flickering
-            if (el.classList.contains('project-row') || el.closest('.project-row') || el.classList.contains('flagship-card') || el.closest('.flagship-card')) return;
+            if (el.classList.contains('project-row') || el.closest('.project-row') || el.classList.contains('flagship-row') || el.closest('.flagship-row')) return;
 
             el.addEventListener('mouseenter', () => {
                 if (cursorDot) cursorDot.classList.add('active');
@@ -216,14 +214,14 @@ document.addEventListener('DOMContentLoaded', function () {
             if (!el) return;
             
             const isInteractive = el.closest('a, button, .magnetic-btn, .magnetic-skill, .magnetic-link, .nav-link, .close-modal, .scroll-indicator, .social-link');
-            if (isInteractive && !el.closest('.project-row')) {
+            if (isInteractive && !el.closest('.project-row') && !el.closest('.flagship-row')) {
                 if (cursorDot) cursorDot.classList.add('active');
             } else {
                 if (cursorDot) cursorDot.classList.remove('active');
             }
             
-            const projectRow = el.closest('.project-row');
-            if (!projectRow) {
+            const previewRow = el.closest('.project-row, .flagship-row');
+            if (!previewRow) {
                 setProjectPreview(null);
             }
         };
@@ -269,55 +267,6 @@ document.addEventListener('DOMContentLoaded', function () {
         if (cursorDot) cursorDot.style.display = 'none';
         if (cursorImgContainer) cursorImgContainer.style.display = 'none';
     }
-    // Terminal Typing Animation (Profile Console)
-    const terminalLines = [
-        "> booting yassinr.me // uos_compeng...",
-        "> navicampus_router: online [0ms latency]",
-        "> blackboarder_mv3: 724_tests [PASS]",
-        "> sync_vault: aes-256-gcm [VERIFIED]",
-        "> digital_reach: 500000+; status: open"
-    ];
-
-    const typewriterEl = document.getElementById("typewriter-text");
-    const aboutPanel = document.getElementById("about");
-    if (typewriterEl) {
-        let lineIdx = 0;
-        let charIdx = 0;
-        let isDeleting = false;
-        let typeSpeed = 50;
-
-        function typeLine() {
-            // Skip work while tab is hidden or Profile panel is off-screen
-            if (document.hidden || (aboutPanel && !aboutPanel.classList.contains('active'))) {
-                setTimeout(typeLine, 400);
-                return;
-            }
-            const currentLine = terminalLines[lineIdx];
-            
-            if (isDeleting) {
-                typewriterEl.textContent = currentLine.substring(0, charIdx - 1);
-                charIdx--;
-                typeSpeed = 20; // delete faster
-            } else {
-                typewriterEl.textContent = currentLine.substring(0, charIdx + 1);
-                charIdx++;
-                typeSpeed = 40 + Math.random() * 40; // some randomness
-            }
-
-            if (!isDeleting && charIdx === currentLine.length) {
-                isDeleting = true;
-                typeSpeed = 2500; // pause at end of line
-            } else if (isDeleting && charIdx === 0) {
-                isDeleting = false;
-                lineIdx = (lineIdx + 1) % terminalLines.length;
-                typeSpeed = 400; // pause before typing next
-            }
-
-            setTimeout(typeLine, typeSpeed);
-        }
-        
-        setTimeout(typeLine, 1500); // Wait after load
-    }
 });
 
 
@@ -339,36 +288,33 @@ if (!document.getElementById('preloader')) {
     triggerHeroAnimations();
 }
 
-// Text Split Mask Reveals
-const masks = gsap.utils.toArray('.reveal-mask');
-masks.forEach(mask => {
-    const el = mask.children[0];
-    gsap.fromTo(el, 
-        { y: '110%' },
-        {
-            y: '0%',
-            duration: 1.2,
-            ease: "power4.out",
-            scrollTrigger: {
-                trigger: mask,
-                start: "top 90%",
-                toggleActions: "play none none reverse"
-            }
-        });
-});
+// Scoped Panel Content Reveal — single subtle directional settle (no double-sliding)
+function animatePanelEntrance(panel, direction = 1) {
+    if (!panel || prefersReducedMotion) return;
 
-// Staggered Timeline Rows & Fade-ups
-gsap.from(".timeline-row, .fade-up", {
-    scrollTrigger: {
-        trigger: ".timeline-list",
-        start: "top 80%"
-    },
-    y: 50,
-    opacity: 0,
-    duration: 1,
-    stagger: 0.2,
-    ease: "power3.out"
-});
+    const heading = panel.querySelector('.section-heading');
+    const visibleItems = Array.from(
+        panel.querySelectorAll('.flagship-row, .project-row:not(.is-hidden), .timeline-row, .about-grid')
+    ).slice(0, 5);
+
+    const targets = heading ? [heading, ...visibleItems] : visibleItems;
+    if (!targets.length) return;
+
+    const offsetY = direction === 1 ? 14 : -10;
+    gsap.fromTo(
+        targets,
+        { y: offsetY, opacity: 0 },
+        {
+            y: 0,
+            opacity: 1,
+            duration: 0.44,
+            stagger: 0.045,
+            ease: 'power3.out',
+            clearProps: 'transform,opacity',
+            overwrite: 'auto'
+        }
+    );
+}
 
 // Magnetic Buttons/Skills Hover Effect (cached rect avoids per-frame reflow)
 const magnetics = prefersReducedMotion ? [] : document.querySelectorAll('.magnetic-skill, .magnetic-btn, .social-link');
@@ -401,9 +347,35 @@ const upBtn = document.getElementById('mobile-up');
 const downBtn = document.getElementById('mobile-down');
 
 const sectionTitles = ["HOME", "PROJECTS", "EXPERIENCE", "ABOUT"];
-let currentIndex = 0;
+const sectionHashes = panels.map((p, i) => `#${p.id || sectionTitles[i].toLowerCase()}`);
+
+function resolvePanelFromHash(rawHash) {
+    if (!rawHash) return { index: 0, anchorEl: null };
+    const clean = rawHash.startsWith('#') ? rawHash : `#${rawHash}`;
+    const directIndex = sectionHashes.indexOf(clean.toLowerCase());
+    if (directIndex !== -1) return { index: directIndex, anchorEl: null };
+
+    try {
+        const target = document.getElementById(clean.slice(1));
+        if (target) {
+            const parentPanel = target.closest('.panel');
+            const idx = parentPanel ? panels.indexOf(parentPanel) : -1;
+            if (idx !== -1) return { index: idx, anchorEl: target };
+        }
+    } catch (_) { /* ignore malformed hashes */ }
+    return { index: 0, anchorEl: null };
+}
+
+const initialRoute = resolvePanelFromHash(window.location.hash);
+let currentIndex = initialRoute.index;
 let isAnimating = false;
 let navigationCooldownUntil = 0;
+const panelScrollPositions = panels.map(() => 0);
+
+if (window.history?.replaceState) {
+    const cleanUrl = window.location.pathname + window.location.search;
+    window.history.replaceState({ index: currentIndex }, '', cleanUrl);
+}
 
 const navLinks = document.querySelectorAll('.nav-link');
 navLinks.forEach(link => {
@@ -412,7 +384,7 @@ navLinks.forEach(link => {
         const targetIndex = parseInt(link.getAttribute('data-index'));
         if (targetIndex !== currentIndex && !isNaN(targetIndex) && !isAnimating) {
             const direction = targetIndex > currentIndex ? 1 : -1;
-            gotoPanel(targetIndex, direction);
+            gotoPanel(targetIndex, direction, { resetScroll: true });
         }
     });
 });
@@ -421,7 +393,7 @@ const scrollDownBtn = document.getElementById('scroll-down-btn');
 if (scrollDownBtn) {
     scrollDownBtn.addEventListener('click', () => {
         if (!isAnimating && currentIndex === 0) {
-            gotoPanel(1, 1);
+            gotoPanel(1, 1, { resetScroll: true });
         }
     });
 }
@@ -432,95 +404,126 @@ panels.forEach((p, i) => {
     else p.classList.remove('active');
 });
 
+if (initialRoute.anchorEl && panels[currentIndex]) {
+    requestAnimationFrame(() => {
+        initialRoute.anchorEl.scrollIntoView({ behavior: 'auto', block: 'start' });
+        panelScrollPositions[currentIndex] = panels[currentIndex].scrollTop;
+    });
+}
+
+if (currentIndex > 0) {
+    animatePanelEntrance(panels[currentIndex]);
+}
+
 // Highlight initial nav link on load
 const initialLink = document.querySelector(`.nav-link[data-index="${currentIndex}"]`);
 if (initialLink) initialLink.classList.add('active');
 
-function gotoPanel(index, direction) {
+function syncActiveNav(index) {
+    panels.forEach((p, i) => {
+        if (i === index) p.classList.add('active');
+        else p.classList.remove('active');
+    });
+
+    navLinks.forEach(l => l.classList.remove('active'));
+    const currentLink = document.querySelector(`.nav-link[data-index="${index}"]`);
+    if (currentLink) {
+        currentLink.classList.add('active');
+        if (window.innerWidth <= 900) {
+            const stickyNav = document.getElementById('sticky-nav');
+            if (stickyNav) {
+                const linkLeft = currentLink.offsetLeft;
+                const navCenter = stickyNav.clientWidth / 2;
+                const linkCenter = currentLink.clientWidth / 2;
+                stickyNav.scrollTo({
+                    left: linkLeft - navCenter + linkCenter,
+                    behavior: 'smooth'
+                });
+            }
+        }
+    }
+}
+
+function gotoPanel(index, direction, { fromHistory = false, resetScroll = false } = {}) {
     const now = Date.now();
-    if (isAnimating || now < navigationCooldownUntil) return;
+    if (isAnimating || (!fromHistory && now < navigationCooldownUntil)) return;
 
     // Reset project preview state immediately to avoid "stuck" states after navigation
     if (typeof window.setProjectPreview === 'function') {
         window.setProjectPreview(null);
     }
 
-    if (index < 0 || index >= panels.length) return;
-    
+    if (index < 0 || index >= panels.length || index === currentIndex) return;
+
+    // Save current panel scroll so scrolling back up returns exactly where the user switched
+    if (panels[currentIndex]) {
+        panelScrollPositions[currentIndex] = panels[currentIndex].scrollTop;
+    }
+
+    if (!fromHistory && window.history?.pushState) {
+        const cleanUrl = window.location.pathname + window.location.search;
+        window.history.pushState({ index }, '', cleanUrl);
+    }
+
     isAnimating = true;
-    navigationCooldownUntil = now + 680;
+    navigationCooldownUntil = now + 780;
     document.body.classList.add('is-transitioning');
-    
+
+    const prevPanel = panels[currentIndex];
+    const nextPanel = panels[index];
     const title = sectionTitles[index] || "LOADING";
     curtainText.textContent = title;
-    
+
     // Dynamic scaling for mobile portrait to ensure long words don't overflow
     if (window.innerHeight > window.innerWidth) {
-        const baseSize = 220; // Matches CSS base
-        const maxChars = 6;   // Max chars before we start scaling down
-        const dynamicSize = title.length > maxChars 
-            ? Math.floor(baseSize * (maxChars / title.length)) 
+        const baseSize = 220;
+        const maxChars = 6;
+        const dynamicSize = title.length > maxChars
+            ? Math.floor(baseSize * (maxChars / title.length))
             : baseSize;
         curtainText.style.fontSize = dynamicSize + "px";
     } else {
-        curtainText.style.fontSize = ""; // Reset to CSS default for landscape
+        curtainText.style.fontSize = "";
     }
-    
+
+    const enterY = direction === 1 ? 100 : -100;
+    const exitY = direction === 1 ? -100 : 100;
+
     gsap.set(curtainText, { strokeDashoffset: 2000, strokeDasharray: 2000, fill: "transparent" });
-    gsap.set(curtain, { display: "flex", y: direction === 1 ? "100%" : "-100%", opacity: 1 });
-    
+    gsap.set(curtain, { display: "flex", yPercent: enterY, y: 0, opacity: 1, force3D: true });
+
     const tl = gsap.timeline({
         onComplete: () => {
             isAnimating = false;
             currentIndex = index;
             document.body.classList.remove('is-transitioning');
-            panels[index].scrollTop = 0; // Reset internal scroll to top
             updateMobileControls();
+            if (typeof window.refreshCursor === 'function') {
+                window.refreshCursor();
+            }
         }
     });
 
-    tl.to(curtain, { y: "0%", duration: 0.28, ease: "power4.inOut" })
-      .to(curtainText, { strokeDashoffset: 0, duration: 0.34, ease: "power2.inOut" })
-      .to(curtainText, { fill: "var(--secondary)", duration: 0.18, ease: "power2.out" }, "-=0.1")
+    tl.to(curtain, { yPercent: 0, duration: 0.34, ease: "power3.inOut", force3D: true }, 0)
+      .to(curtainText, { strokeDashoffset: 0, duration: 0.38, ease: "power2.inOut" }, 0.12)
+      .to(curtainText, { fill: "var(--secondary)", duration: 0.18, ease: "power2.out" }, 0.38)
       .add(() => {
-          panels.forEach((p, i) => {
-              if (i === index) p.classList.add('active');
-              else p.classList.remove('active');
-          });
-          
-          navLinks.forEach(l => l.classList.remove('active'));
-          const currentLink = document.querySelector(`.nav-link[data-index="${index}"]`);
-          if (currentLink) {
-              currentLink.classList.add('active');
-              // Auto-scroll mobile nav horizontally if present
-              if (window.innerWidth <= 900) {
-                  const stickyNav = document.getElementById('sticky-nav');
-                  if (stickyNav) {
-                      const linkLeft = currentLink.offsetLeft;
-                      const navCenter = stickyNav.clientWidth / 2;
-                      const linkCenter = currentLink.clientWidth / 2;
-                      stickyNav.scrollTo({
-                          left: linkLeft - navCenter + linkCenter,
-                          behavior: 'smooth'
-                      });
-                  }
-              }
-          }
+          syncActiveNav(index);
 
-          window.scrollTo(0, 0); 
-          ScrollTrigger.refresh(); 
+          // Restore prior scroll position when moving back up; start at top when entering downward or clicking nav
+          const targetScroll = (!resetScroll && direction === -1)
+              ? (panelScrollPositions[index] || 0)
+              : 0;
+          nextPanel.scrollTop = targetScroll;
+          panelScrollPositions[index] = targetScroll;
       })
-      .to({}, { duration: 0.08 })
-      .to(curtain, { y: direction === 1 ? "-100%" : "100%", duration: 0.28, ease: "power4.inOut" })
-      .set(curtain, { display: "none" })
+      .to(curtain, { yPercent: exitY, duration: 0.34, ease: "power3.inOut", force3D: true }, "+=0.1")
       .add(() => {
-          // Fix cursor state falling backward on transitions
-          setTimeout(() => {
-              if (typeof window.refreshCursor === 'function') {
-                  window.refreshCursor();
-              }
-          }, 50);
-      });
+          if (index > 0 && nextPanel.scrollTop === 0) {
+              animatePanelEntrance(nextPanel, direction);
+          }
+      }, "-=0.22")
+      .set(curtain, { display: "none" });
 }
 
 function updateMobileControls() {
@@ -559,6 +562,7 @@ const scrollObserver = Observer.create({
     type: "wheel",
     onDown: () => { 
         if (isAnimating || Date.now() < navigationCooldownUntil) return;
+        if (document.querySelector('.modal-overlay.active')) return;
         const p = panels[currentIndex];
         const isAtBottom = Math.ceil(p.scrollTop + p.clientHeight) >= p.scrollHeight - 5;
         if (isAtBottom) {
@@ -567,59 +571,120 @@ const scrollObserver = Observer.create({
     },
     onUp: () => { 
         if (isAnimating || Date.now() < navigationCooldownUntil) return;
+        if (document.querySelector('.modal-overlay.active')) return;
         const p = panels[currentIndex];
         const isAtTop = p.scrollTop <= 5;
         if (isAtTop) {
             gotoPanel(currentIndex - 1, -1);
         }
     },
-    tolerance: 60,
+    tolerance: 45,
     preventDefault: false
 });
 
-// 2. High-Precision Manual Swipe (Kinetic Strategy)
-// We use a multi-threshold approach to ensure internal scrolling feels fluid
+window.addEventListener('popstate', (e) => {
+    const targetIndex = (e.state && typeof e.state.index === 'number')
+        ? e.state.index
+        : resolvePanelFromHash(window.location.hash).index;
+    if (targetIndex === currentIndex || targetIndex < 0 || targetIndex >= panels.length) return;
+    const direction = targetIndex > currentIndex ? 1 : -1;
+    gotoPanel(targetIndex, direction, { fromHistory: true });
+});
+
+window.addEventListener('hashchange', () => {
+    const route = resolvePanelFromHash(window.location.hash);
+    if (route.index !== currentIndex) {
+        const direction = route.index > currentIndex ? 1 : -1;
+        gotoPanel(route.index, direction, { fromHistory: true });
+    }
+});
+
+// 2. Keyboard Navigation (preserves internal panel scroll + section jumps)
+window.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const activeEl = document.activeElement;
+    if (activeEl && (activeEl.matches('input, textarea, select') || activeEl.isContentEditable)) return;
+    if (document.querySelector('.modal-overlay.active')) return;
+    if (isAnimating || Date.now() < navigationCooldownUntil) return;
+
+    const p = panels[currentIndex];
+    if (!p) return;
+
+    const step = e.key === 'PageDown' || e.key === 'PageUp' ? Math.round(p.clientHeight * 0.75) : 96;
+    const isAtBottom = Math.ceil(p.scrollTop + p.clientHeight) >= p.scrollHeight - 5;
+    const isAtTop = p.scrollTop <= 5;
+
+    if (e.key === 'ArrowDown' || e.key === 'PageDown') {
+        e.preventDefault();
+        if (isAtBottom) gotoPanel(currentIndex + 1, 1);
+        else p.scrollBy({ top: step, behavior: 'smooth' });
+    } else if (e.key === 'ArrowUp' || e.key === 'PageUp') {
+        e.preventDefault();
+        if (isAtTop) gotoPanel(currentIndex - 1, -1);
+        else p.scrollBy({ top: -step, behavior: 'smooth' });
+    } else if (e.key === 'Home' && currentIndex !== 0) {
+        e.preventDefault();
+        gotoPanel(0, -1, { resetScroll: true });
+    } else if (e.key === 'End' && currentIndex !== panels.length - 1) {
+        e.preventDefault();
+        gotoPanel(panels.length - 1, 1, { resetScroll: true });
+    }
+});
+
+// 3. High-Precision Manual Swipe (Kinetic Strategy)
+// We use a multi-threshold approach so internal scrolling & Twin chat stay fluid
 let touchStartY = 0;
 let touchStartX = 0;
+let touchStartedInNestedScroll = false;
 
 window.addEventListener('touchstart', (e) => {
     touchStartY = e.touches[0].clientY;
     touchStartX = e.touches[0].clientX;
+    touchStartedInNestedScroll = Boolean(e.target?.closest?.('.twin-exchange-box'));
 }, { passive: true });
 
 window.addEventListener('touchend', (e) => {
-    if (isAnimating || Date.now() < navigationCooldownUntil) return;
+    if (isAnimating || Date.now() < navigationCooldownUntil || touchStartedInNestedScroll) return;
+    if (document.querySelector('.modal-overlay.active')) return;
 
     const touchEndY = e.changedTouches[0].clientY;
     const touchEndX = e.changedTouches[0].clientX;
-    
+
     // deltaY > 0 means Swipe UP (content moves UP, view goes to next section)
-    const deltaY = touchStartY - touchEndY; 
+    const deltaY = touchStartY - touchEndY;
     const deltaX = touchStartX - touchEndX;
-    
-    const SWIPE_THRESHOLD = 150; // Higher threshold for intentional page swaps
+
+    const SWIPE_THRESHOLD = 110;
     const p = panels[currentIndex];
 
     if (Math.abs(deltaY) > Math.abs(deltaX) && Math.abs(deltaY) > SWIPE_THRESHOLD) {
         const isAtBottom = Math.ceil(p.scrollTop + p.clientHeight) >= p.scrollHeight - 5;
         const isAtTop = p.scrollTop <= 5;
 
-        // MAPPING: Bottom-to-Top (deltaY > 0) -> NEXT
         if (deltaY > 0 && isAtBottom) {
-            if (window.innerWidth > 900) {
-                gotoPanel(currentIndex + 1, 1);
-            } else {
-                showNavNudge();
-            }
+            gotoPanel(currentIndex + 1, 1);
         } else if (deltaY < 0 && isAtTop) {
-            if (window.innerWidth > 900) {
-                gotoPanel(currentIndex - 1, -1);
-            } else {
-                showNavNudge();
-            }
+            gotoPanel(currentIndex - 1, -1);
         }
     }
 }, { passive: true });
+
+// 4. Category Filter Pills for 01.2 Engineered Platforms
+const projectFilterBtns = document.querySelectorAll('.project-filter');
+const projectRows = document.querySelectorAll('.projects-list .project-row');
+if (projectFilterBtns.length && projectRows.length) {
+    projectFilterBtns.forEach((btn) => {
+        btn.addEventListener('click', () => {
+            const category = btn.dataset.filter || 'all';
+            projectFilterBtns.forEach((b) => b.classList.toggle('active', b === btn));
+            projectRows.forEach((row) => {
+                const match = category === 'all' || row.dataset.category === category;
+                row.classList.toggle('is-hidden', !match);
+            });
+            ScrollTrigger.refresh();
+        });
+    });
+}
 
 // --- AJAX Contact Form & Success Modal Logic ---
 const contactForm = document.getElementById('contact-form');

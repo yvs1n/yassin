@@ -246,7 +246,11 @@ export class AsciiAvatar {
     if (dock) dock.addEventListener('pointerenter', clearPointer, { passive: true });
 
     if (this.box) {
-      new ResizeObserver(() => this.layout()).observe(this.box);
+      let resizeTimer = null;
+      new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => this.layout(), 80);
+      }).observe(this.box);
       new IntersectionObserver(([e]) => { this.visible = e.isIntersecting; }).observe(this.box);
     }
   }

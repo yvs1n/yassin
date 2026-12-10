@@ -15,17 +15,34 @@ function escapeHtml(str) {
 }
 
 export function initTwinDock({ avatar }) {
+  const dockWrapper = document.getElementById('twin-dock');
   const chipsContainer = document.getElementById('twin-chips-row');
   const inputForm = document.getElementById('twin-form');
   const inputField = document.getElementById('twin-input');
   const submitBtn = document.getElementById('twin-submit-btn');
+  const toggleBtn = document.getElementById('twin-toggle-btn');
   const exchangeBox = document.getElementById('twin-exchange');
-  if (!chipsContainer || !inputForm || !inputField || !exchangeBox) return null;
+  if (!dockWrapper || !chipsContainer || !inputForm || !inputField || !exchangeBox) return null;
 
   let hasMessages = false;
+  let isExpanded = false;
+
+  function setExpanded(next) {
+    isExpanded = Boolean(next);
+    dockWrapper.classList.toggle('is-expanded', isExpanded);
+    dockWrapper.classList.toggle('is-collapsed', !isExpanded);
+    if (toggleBtn) {
+      toggleBtn.setAttribute('aria-expanded', String(isExpanded));
+      toggleBtn.setAttribute('aria-label', isExpanded ? 'Minimize chat panel' : 'Expand chat options');
+    }
+    if (isExpanded) {
+      exchangeBox.scrollTop = exchangeBox.scrollHeight;
+    }
+  }
 
   const twin = new TwinAgent({
     onStart: (question) => {
+      setExpanded(true);
       hasMessages = true;
       exchangeBox.classList.add('active');
 
@@ -59,6 +76,10 @@ export function initTwinDock({ avatar }) {
       if (avatar) avatar.setTalking(isTalking);
     },
 
+    onScroll: () => {
+      exchangeBox.scrollTop = exchangeBox.scrollHeight;
+    },
+
     onBubble: (bubbleHtml, index, _total, isInstant) => {
       const typingRow = document.getElementById('twin-typing-row');
       const bubbleRow = document.createElement('div');
@@ -74,7 +95,7 @@ export function initTwinDock({ avatar }) {
         exchangeBox.appendChild(bubbleRow);
       }
 
-      if (index === 0 && !isInstant) {
+      if (index === 0 && !isInstant && !document.getElementById('twin-skip-hint')) {
         const skipHint = document.createElement('div');
         skipHint.className = 'twin-skip-hint';
         skipHint.id = 'twin-skip-hint';
@@ -83,6 +104,7 @@ export function initTwinDock({ avatar }) {
       }
 
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
+      return bubbleRow.querySelector('.bubble-text');
     },
 
     onDone: (followups) => {
@@ -96,6 +118,7 @@ export function initTwinDock({ avatar }) {
 
   function clearExchange() {
     if (twin.isProcessing) twin.skip();
+    twin.clearHistory();
     hasMessages = false;
     exchangeBox.innerHTML = '';
     exchangeBox.classList.remove('active');
@@ -158,17 +181,53 @@ export function initTwinDock({ avatar }) {
     if (twin.isProcessing) twin.skip();
   });
 
-  // Keyboard shortcuts: "/" focuses chat on hero, "Escape" skips or blurs
+  // Expand when clicking or focusing inside dock; toggle button collapses cleanly
+  dockWrapper.addEventListener('click', (e) => {
+    if (e.target.closest('#twin-toggle-btn')) return;
+    if (!isExpanded) {
+      setExpanded(true);
+      if (e.target !== inputField && !e.target.closest('button, a')) {
+        inputField.focus({ preventScroll: true });
+      }
+    }
+  });
+
+  inputField.addEventListener('focus', () => {
+    if (!isExpanded) setExpanded(true);
+  });
+
+  toggleBtn?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = !isExpanded;
+    setExpanded(next);
+    if (next) inputField.focus({ preventScroll: true });
+    else inputField.blur();
+  });
+
+  // Auto-collapse smoothly when user clicks outside the dock
+  document.addEventListener('click', (e) => {
+    if (!isExpanded) return;
+    if (!dockWrapper.contains(e.target)) {
+      setExpanded(false);
+    }
+  });
+
+  // Keyboard shortcuts: "/" focuses & opens chat on hero, "Escape" skips typing or shrinks dock
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     const isTypingInField = tag === 'INPUT' || tag === 'TEXTAREA';
 
     if (e.key === '/' && !isTypingInField && document.getElementById('home')?.classList.contains('active')) {
       e.preventDefault();
+      setExpanded(true);
       inputField.focus();
     } else if (e.key === 'Escape') {
-      if (twin.isProcessing) twin.skip();
-      else if (document.activeElement === inputField) inputField.blur();
+      if (twin.isProcessing) {
+        twin.skip();
+      } else if (isExpanded) {
+        setExpanded(false);
+        inputField.blur();
+      }
     }
   });
 
