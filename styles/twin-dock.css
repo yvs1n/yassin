@@ -228,7 +228,9 @@
     border-radius: 6px;
 }
 
-/* Toast that pops out of the send button for guard-rail feedback */
+/* Toast that pops out of the send/mic button for guard-rail feedback.
+   Position (right offset) and arrow placement are set inline by JS:
+   the send pop anchors to the send button, mic pops to the mic. */
 .twin-send-pop {
     position: absolute;
     bottom: calc(100% + 10px);
@@ -252,6 +254,15 @@
     box-shadow: 0 6px 24px rgb(0 0 0 / 0.45);
 }
 
+/* Mic toasts can carry longer messages — let them wrap and cap the
+   width so they never spill off-screen on small views */
+.twin-send-pop#twin-mic-pop {
+    white-space: normal;
+    max-width: min(78vw, 420px);
+    text-align: right;
+    line-height: 1.35;
+}
+
 .twin-send-pop.is-visible {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -261,7 +272,7 @@
     content: '';
     position: absolute;
     top: 100%;
-    right: 14px;
+    right: var(--pop-arrow-right, 14px);
     border: 5px solid transparent;
     border-top-color: rgb(255 255 255 / 0.16);
 }
