@@ -104,7 +104,10 @@ export async function onRequestPost({ request, env }) {
 
   try {
     const result = await env.AI.run('@cf/openai/whisper', {
-      audio: new Uint8Array(audio)
+      // The schema declares `audio` as binary. Passing a Uint8Array can
+      // fail runtime type validation ("Transcription failed" with no
+      // detail) — an ArrayBuffer is the accepted binary form.
+      audio
     });
     // Charge the estimate only on success (failed runs are Cloudflare's
     // problem, and erring low here could let spend drift up — but failed
@@ -115,7 +118,7 @@ export async function onRequestPost({ request, env }) {
       return json({ error: 'No speech detected — try again' }, 200);
     }
     return json({ text });
-  } catch {
+  } catch (err) {
     // Includes the free-allocation-exhausted case: fails closed, never bills.
     return json({ error: 'Transcription failed — try again shortly' }, 503);
   }

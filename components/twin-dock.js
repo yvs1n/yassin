@@ -30,14 +30,6 @@ export function initTwinDock({ avatar }) {
   let hasMessages = false;
   let isExpanded = false;
   let voiceReplyPending = false;
-  // Voice input gate: requires MediaRecorder (in-browser capture) —
-  // transcription happens in our own Cloudflare Function, so no
-  // third-party speech service is involved and every network works.
-  const canRecordVoice =
-    !!micBtn &&
-    !!navigator.mediaDevices &&
-    typeof navigator.mediaDevices.getUserMedia === 'function' &&
-    typeof window.MediaRecorder === 'function';
   let isListening = false;
   let statusNoticeTimer = null;
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
@@ -297,8 +289,24 @@ export function initTwinDock({ avatar }) {
     e.stopPropagation();
   }, { passive: true });
 
-  // Web Speech API voice toggle with clear error diagnostics
-  if (micBtn && canRecordVoice) {
+  // ── Voice input: hybrid engine ──
+  // MOBILE (Android Chrome / iOS Safari): the platform ships native
+  // SpeechRecognition — on-device or OS-integrated, no third-party
+  // service blocking, best accuracy. DESKTOP: record with MediaRecorder
+  // and transcribe via OUR OWN /api/twin-voice (Workers AI Whisper) —
+  // Google's Web Speech endpoint is unreachable behind adblockers/VPNs.
+  // Errors surface as a toast anchored above the MIC button (not the
+  // send button) plus a temporary placeholder swap, since the mic is
+  // where the action was.
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const useNativeSpeech = !!SpeechRec && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  const canRecordVoice =
+    !!micBtn &&
+    !!navigator.mediaDevices &&
+    typeof navigator.mediaDevices.getUserMedia === 'function' &&
+    typeof window.MediaRecorder === 'function';
+
+  if (micBtn && (useNativeSpeech || canRecordVoice)) {
     micBtn.hidden = false;
 
     const setListeningState = (active, keepPlaceholder = false) => {
@@ -314,32 +322,119 @@ export function initTwinDock({ avatar }) {
       }
     };
 
-    // ── Voice capture: MediaRecorder → /api/twin-voice (Whisper) ──
-    // Web Speech API was replaced: it streams audio to Google's speech
-    // service, which is unreachable behind adblockers/VPNs/private-DNS
-    // ("speech service unreachable" for many visitors). This flow
-    // records locally in the browser and sends the clip to OUR OWN
-    // Cloudflare Function for transcription — same origin, same free
-    // plan guardrails as the chat (see functions/api/twin-voice.js).
+    // Toast anchored above the MIC button. Appended to the dock WRAPPER
+    // (not the form) because .twin-drawer-inner has overflow:hidden and
+    // would clip anything popping above the input. Coordinates are then
+    // computed relative to the wrapper.
+    const showMicPop = (msg) => {
+      let pop = document.getElementById('twin-mic-pop');
+      if (!pop) {
+        pop = document.createElement('div');
+        pop.id = 'twin-mic-pop';
+        pop.className = 'twin-send-pop';
+        pop.setAttribute('role', 'status');
+        dockWrapper.appendChild(pop);
+      }
+      const micRect = micBtn.getBoundingClientRect();
+      const wrapRect = dockWrapper.getBoundingClientRect();
+      // Right offset from the wrapper's right edge to the mic's center
+      const micCenterFromWrapperRight = wrapRect.right - (micRect.left + micRect.width / 2);
+      pop.style.right = `${Math.max(0, micCenterFromWrapperRight - 30)}px`; // -30: roughly center the 60px arrow zone over the mic
+      pop.style.setProperty('--pop-arrow-right', '24px');
+      pop.textContent = msg;
+      pop.classList.remove('is-visible');
+      void pop.offsetWidth;
+      pop.classList.add('is-visible');
+      clearTimeout(statusNoticeTimer);
+      statusNoticeTimer = setTimeout(() => pop.classList.remove('is-visible'), 3200);
+      // Also swap the placeholder for a few seconds as a second channel
+      inputField.placeholder = msg;
+      setTimeout(() => {
+        if (!isListening) inputField.placeholder = defaultPlaceholder;
+      }, 3200);
+    };
+
+    // ── Native speech path (mobile) ──
+    let recognition = null;
+    let sessionGuard = null;
+
+    const clearSessionGuard = () => {
+      if (sessionGuard) {
+        clearTimeout(sessionGuard);
+        sessionGuard = null;
+      }
+    };
+
+    const createRecognition = () => {
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.addEventListener('result', (ev) => {
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        inputField.value = transcript.trim();
+      });
+      rec.addEventListener('end', () => {
+        clearSessionGuard();
+        const spoken = inputField.value.trim();
+        setListeningState(false);
+        recognition = null;
+        if (spoken && !twin.isProcessing) {
+          voiceReplyPending = true;
+          inputField.value = '';
+          twin.ask(spoken);
+        }
+      });
+      rec.addEventListener('error', (ev) => {
+        clearSessionGuard();
+        const code = ev?.error || 'unknown';
+        setListeningState(false, true);
+        recognition = null;
+        inputField.placeholder = defaultPlaceholder;
+        const reasons = {
+          'not-allowed': 'mic permission blocked',
+          'service-not-allowed': 'mic permission blocked',
+          'audio-capture': 'no microphone found',
+          'network': 'speech service unreachable',
+          'no-speech': 'no speech heard'
+        };
+        showMicPop(`Voice is taking a break — try typing instead [${reasons[code] || 'voice error'}]`);
+      });
+      return rec;
+    };
+
+    // Watchdog: mobile browsers occasionally never fire end/error after
+    // start(). Force-recover so the UI never hangs.
+    const armSessionGuard = (rec) => {
+      clearSessionGuard();
+      sessionGuard = setTimeout(() => {
+        try { rec.stop(); } catch { /* ignore */ }
+        setTimeout(() => {
+          if (isListening) {
+            setListeningState(false, true);
+            inputField.placeholder = defaultPlaceholder;
+            recognition = null;
+            showMicPop('Voice is taking a break — try typing instead [timed out]');
+          }
+        }, 600);
+      }, 12000);
+    };
+
+    // ── Recording path (desktop): MediaRecorder → /api/twin-voice ──
     let mediaStream = null;
     let mediaRecorder = null;
     let recordChunks = [];
     let recordStartedAt = 0;
-    let sessionGuard = null;
-
     const MAX_RECORD_MS = 30000; // matches server body cap
 
     const stopRecordingTracks = () => {
       if (mediaStream) {
         try { mediaStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
         mediaStream = null;
-      }
-    };
-
-    const clearSessionGuard = () => {
-      if (sessionGuard) {
-        clearTimeout(sessionGuard);
-        sessionGuard = null;
       }
     };
 
@@ -355,7 +450,19 @@ export function initTwinDock({ avatar }) {
       });
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.text) return data.text;
-      throw new Error(data.error || 'Transcription failed — try again');
+      // Map server errors to short bracket reasons
+      const map = {
+        'Voice is taking a break today': 'daily voice limit',
+        'Voice limit reached': 'daily voice limit',
+        'Recording too long': 'recording too long',
+        'Voice transcription unavailable': 'transcription off',
+        'Voice transcription disabled': 'transcription off',
+        'No speech detected': 'no speech heard',
+        'Transcription failed': 'service hiccup'
+      };
+      const raw = String(data.error || 'transcription failed');
+      const reason = Object.entries(map).find(([k]) => raw.startsWith(k))?.[1] || 'transcription failed';
+      throw new Error(`Voice is taking a break — try typing instead [${reason}]`);
     };
 
     const finishRecording = async () => {
@@ -403,7 +510,7 @@ export function initTwinDock({ avatar }) {
       }
       inputField.placeholder = defaultPlaceholder;
       if (done && typeof done === 'object' && done.error) {
-        showSendPop(done.error);
+        showMicPop(done.error);
       }
     };
 
@@ -412,17 +519,35 @@ export function initTwinDock({ avatar }) {
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
+
+      // MOBILE: native speech recognition
+      if (useNativeSpeech) {
+        recognition = createRecognition();
+        try {
+          setListeningState(true);
+          recognition.start();
+          armSessionGuard(recognition);
+        } catch {
+          clearSessionGuard();
+          setListeningState(false);
+          recognition = null;
+          showMicPop('Voice is taking a break — try typing instead [mic busy or blocked]');
+        }
+        return;
+      }
+
+      // DESKTOP: record + transcribe via our endpoint
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (err) {
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
         const name = err?.name || '';
-        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          showSendPop('No microphone detected on this device');
-        } else {
-          showSendPop('Mic permission denied — allow it in the browser bar');
-        }
+        showMicPop(
+          name === 'NotFoundError' || name === 'DevicesNotFoundError'
+            ? 'Voice is taking a break — try typing instead [no microphone found]'
+            : 'Voice is taking a break — try typing instead [mic permission denied]'
+        );
         return;
       }
       try {
@@ -436,7 +561,7 @@ export function initTwinDock({ avatar }) {
         stopRecordingTracks();
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
-        showSendPop('Voice recording unsupported on this browser — type instead');
+        showMicPop('Voice is taking a break — try typing instead [recording unsupported here]');
         return;
       }
       recordChunks = [];
@@ -450,7 +575,7 @@ export function initTwinDock({ avatar }) {
         stopRecordingTracks();
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
-        showSendPop('Unable to start mic — check browser permissions');
+        showMicPop('Voice is taking a break — try typing instead [mic busy or blocked]');
         return;
       }
       setListeningState(true);
@@ -463,7 +588,13 @@ export function initTwinDock({ avatar }) {
 
     const stopListening = () => {
       if (!isListening) return;
-      finishRecording();
+      if (useNativeSpeech) {
+        if (recognition) {
+          try { recognition.stop(); } catch { setListeningState(false); }
+        }
+      } else {
+        finishRecording();
+      }
     };
 
     micBtn.addEventListener('click', (e) => {
