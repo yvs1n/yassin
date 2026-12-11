@@ -11,7 +11,7 @@
     <meta name="description"
         content="Yassin Mohamed Ragab — Computer Engineering at University of Sharjah, Full-Stack Developer & AI Engineer. Creator of NaviCampus and Blackboarder.">
     <meta name="keywords"
-        content="Yassin Mohamed Ragab, Yassin Ragab, yvs1n, yassinr, NaviCampus, Blackboarder, Computer Engineering, University of Sharjah, UAE Developer, AI Engineer, Full-Stack Developer, WebGL, Three.js, Elementa, TranZ, Portfolio">
+        content="Yassin Mohamed Ragab, Yassin Ragab, yvs1n, yassinr, NaviCampus, Blackboarder, Computer Engineering, University of Sharjah, UAE Developer, AI Engineer, Full-Stack Developer, WebGL, Elementa, TranZ, Portfolio">
     <meta name="author" content="Yassin Mohamed Ragab">
     <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
     <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
@@ -80,7 +80,7 @@
           "url": "https://yassinr.me/",
           "name": "Yassin Mohamed Ragab | Computer Engineering & AI Engineer",
           "dateCreated": "2026-09-08T00:00:00+04:00",
-          "dateModified": "2026-11-24T23:59:00+04:00",
+          "dateModified": "2026-12-11T13:05:00+04:00",
           "isPartOf": {
             "@id": "https://yassinr.me/#website"
           },
@@ -136,7 +136,6 @@
             "Chrome Extensions (Manifest V3)",
             "Natural Language Processing",
             "WebGL",
-            "Three.js",
             "JavaScript",
             "TypeScript",
             "Python",
@@ -247,13 +246,12 @@
 
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
 
     <link rel="preload" as="image" href="img/yassin-ascii-source.webp?v=27" fetchpriority="high">
     <link rel="alternate" type="text/plain" href="https://yassinr.me/llms.txt" title="LLM-friendly portfolio summary">
-    <link rel="stylesheet" href="styles/base.css?v=42">
+    <link rel="stylesheet" href="styles/base.css?v=44">
     <link rel="stylesheet" href="styles/hero.css?v=41">
-    <link rel="stylesheet" href="styles/twin-dock.css?v=41">
+    <link rel="stylesheet" href="styles/twin-dock.css?v=43">
     <link rel="stylesheet" href="styles/responsive.css?v=41">
     <!-- Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap"
@@ -356,6 +354,13 @@
                         <form class="twin-input-form" id="twin-form" aria-label="Ask Yassin's Digital Twin">
                             <span class="twin-prompt-prefix" aria-hidden="true">↳</span>
                             <input type="text" id="twin-input" class="twin-input-field" placeholder="Ask Yassin's Twin anything... (/)" aria-label="Ask a question" autocomplete="off">
+                            <button type="button" id="twin-mic-btn" class="twin-mic-btn" hidden aria-label="Hold or click to speak to Twin" aria-pressed="false" title="Voice input (Web Speech API)">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                                    <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                                    <line x1="12" x2="12" y1="19" y2="22"/>
+                                </svg>
+                            </button>
                             <button type="submit" id="twin-submit-btn" class="twin-submit-btn">Ask</button>
                             <button type="button" id="twin-toggle-btn" class="twin-toggle-btn" aria-expanded="false" aria-controls="twin-drawer" aria-label="Expand chat options">
                                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -421,6 +426,10 @@
                     <p class="section-lead-text">Flagship campus platforms, native Rust &amp; Windows software, and production web systems shipped through 2026.</p>
 
                     <!-- Flagship Featured Rows (Tier 1) -->
+                    <div class="projects-subheading flagship-subheading">
+                        <h3>01.1 / Flagship Systems (2)</h3>
+                        <div class="divider-line"></div>
+                    </div>
                     <div class="flagship-list">
                         <!-- Flagship 01: NaviCampus -->
                         <article class="flagship-row" data-cursor-img="img/navicampus.webp">
@@ -529,13 +538,13 @@
 
                     <!-- Subheading for Curated 2026 & Founding Platforms (Tier 2) -->
                     <div class="projects-subheading">
-                        <h3>01.2 / 2026 Systems &amp; Engineered Platforms</h3>
+                        <h3>01.2 / 2026 &amp; Early Releases (12)</h3>
                         <div class="divider-line"></div>
                         <div class="project-filters" role="group" aria-label="Filter projects by category">
                             <button type="button" class="project-filter active" data-filter="all">All (12)</button>
-                            <button type="button" class="project-filter" data-filter="systems">AI &amp; Native</button>
-                            <button type="button" class="project-filter" data-filter="edtech">EdTech</button>
-                            <button type="button" class="project-filter" data-filter="web">Web &amp; Early</button>
+                            <button type="button" class="project-filter" data-filter="systems">AI &amp; Native (4)</button>
+                            <button type="button" class="project-filter" data-filter="edtech">EdTech (4)</button>
+                            <button type="button" class="project-filter" data-filter="web">Web &amp; Early (4)</button>
                         </div>
                     </div>
 
@@ -544,7 +553,7 @@
                             <a href="https://github.com/yvs1n/agydock/releases/latest" target="_blank" rel="noopener" class="project-link-overlay" aria-label="Open AgyDock"></a>
                             <div class="project-row-content">
                                 <h3>AgyDock</h3>
-                                <p>Windows Copilot-key edge notch &amp; offline voice bridge (Win32 · whisper.cpp · KittenTTS · 11 ★)</p>
+                                <p>Windows Copilot-key edge notch &amp; offline voice bridge (Win32 · whisper.cpp · KittenTTS)</p>
                             </div>
                             <div class="project-row-year-meta">
                                 <button type="button" class="case-study-pill" data-case-study="agydock">Case Study</button>
@@ -592,6 +601,7 @@
                                 <p>AED salary waterfall, tuition runway simulator &amp; iPhone Action Button quick-logger (React 19)</p>
                             </div>
                             <div class="project-row-year-meta">
+                                <button type="button" class="case-study-pill" data-case-study="masrufi">Case Study</button>
                                 <div class="project-row-year">2026</div>
                             </div>
                         </div>
@@ -603,6 +613,7 @@
                                 <p>Paperless QR &amp; GPS-geofenced classroom attendance built for Pearson Edexcel teaching cohorts</p>
                             </div>
                             <div class="project-row-year-meta">
+                                <button type="button" class="case-study-pill" data-case-study="qrtendance">Case Study</button>
                                 <div class="project-row-year">2026</div>
                             </div>
                         </div>
@@ -614,6 +625,7 @@
                                 <p>~429 KB cross-platform .NET 8 NativeAOT desktop overlay reacting across 20 live coding states</p>
                             </div>
                             <div class="project-row-year-meta">
+                                <button type="button" class="case-study-pill" data-case-study="agypet">Case Study</button>
                                 <a href="https://github.com/yvs1n/agypet" target="_blank" rel="noopener" class="github-subtle-link" aria-label="View AgyPet Source Code">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
                                 </a>
@@ -628,6 +640,7 @@
                                 <p>Guided Socratic AI study tutor with step-by-step checkpoint verification (Next.js)</p>
                             </div>
                             <div class="project-row-year-meta">
+                                <button type="button" class="case-study-pill" data-case-study="homeworker">Case Study</button>
                                 <a href="https://github.com/yvs1n/homeworker" target="_blank" rel="noopener" class="github-subtle-link" aria-label="View Homeworker Source Code">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-github"><path d="M15 22v-4a4.8 4.8 0 0 0-1-3.5c3 0 6-2 6-5.5.08-1.25-.27-2.48-1-3.5.28-1.15.28-2.35 0-3.5 0 0-1 0-3 1.5-2.64-.5-5.36-.5-8 0C6 2 5 2 5 2c-.3 1.15-.3 2.35 0 3.5A5.403 5.403 0 0 0 4 9c0 3.5 3 5.5 6 5.5-.39.49-.68 1.05-.85 1.65-.17.6-.22 1.23-.15 1.85v4" /><path d="M9 18c-4.51 2-5-2-7-2" /></svg>
                                 </a>
@@ -1021,23 +1034,23 @@
         </div>
     </div>
 
-    <!-- Libraries -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js" defer></script>
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/Observer.min.js" defer></script>
+    <!-- Libraries (Self-Hosted) -->
+    <script src="vendor/gsap.min.js?v=3.12.5" defer></script>
+    <script src="vendor/ScrollTrigger.min.js?v=3.12.5" defer></script>
+    <script src="vendor/Observer.min.js?v=3.12.5" defer></script>
 
     <!-- Success Notification Modal -->
     <div id="success-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Message sent">
-        <div class="modal-content success-content" style="max-width: 420px; text-align: center; padding: 2.5rem 2rem;">
-            <div class="success-icon" style="font-size: 2.6rem; margin-bottom: 1.25rem; color: var(--signal-ok);">✓</div>
-            <h2 style="margin-bottom: 0.75rem; font-family: var(--font-mono); font-size: 1rem; letter-spacing: 0.14em;">TRANSMISSION RECEIVED</h2>
-            <p style="color: var(--secondary); margin-bottom: 1.75rem; font-family: var(--font-mono); font-size: 0.85rem; line-height: 1.6;">Your message has been delivered. Expect a reply soon.</p>
-            <button id="close-success-btn" class="magnetic-btn" style="width: 100%; justify-content: center;">Return to Site</button>
+        <div class="modal-content success-content success-card">
+            <div class="success-icon" aria-hidden="true">✓</div>
+            <h2 class="success-title">TRANSMISSION RECEIVED</h2>
+            <p class="success-copy">Your message has been delivered. Expect a reply soon.</p>
+            <button type="button" id="close-success-btn" class="magnetic-btn success-return-btn">Return to Site</button>
         </div>
     </div>
 
-    <script src="components/portfolio-core.js?v=42" defer></script>
-    <script type="module" src="script.js?v=42"></script>
+    <script src="components/portfolio-core.js?v=43" defer></script>
+    <script type="module" src="script.js?v=43"></script>
 </body>
 
 </html>

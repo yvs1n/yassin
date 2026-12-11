@@ -238,6 +238,50 @@
     cursor: not-allowed;
 }
 
+.twin-mic-btn {
+    width: 32px;
+    height: 32px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(255 255 255 / 0.14);
+    color: var(--secondary);
+    border-radius: 50%;
+    cursor: pointer;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.twin-mic-btn[hidden] {
+    display: none;
+}
+
+.twin-mic-btn svg {
+    width: 14px;
+    height: 14px;
+    stroke-width: 1.85;
+}
+
+.twin-mic-btn:hover {
+    color: var(--primary);
+    border-color: rgb(255 255 255 / 0.34);
+    background: rgb(255 255 255 / 0.08);
+}
+
+.twin-mic-btn.is-listening {
+    color: var(--accent);
+    border-color: var(--accent);
+    background: oklch(0.72 0.13 240 / 0.16);
+    box-shadow: 0 0 0 3px oklch(0.72 0.13 240 / 0.22);
+    animation: micPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes micPulse {
+    0%, 100% { box-shadow: 0 0 0 2px oklch(0.72 0.13 240 / 0.24); }
+    50% { box-shadow: 0 0 0 6px oklch(0.72 0.13 240 / 0.06); }
+}
+
 /* ─── Conversational Exchange Stream ─── */
 .twin-exchange-box {
     display: none;

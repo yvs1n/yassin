@@ -56,7 +56,7 @@ export const CASE_STUDIES = {
     problem:
       'Dedicated hardware Copilot keys on Windows laptops lock users into heavyweight cloud sidebars instead of instantaneous, private voice commands and developer workflow controls.',
     metrics: [
-      { value: '11 ★', label: 'GitHub Stars' },
+      { value: 'C# / Win32', label: 'Borderless Edge Notch' },
       { value: 'Local', label: 'whisper.cpp + KittenTTS' },
       { value: 'WH_LL', label: 'Non-Stealing Win32 Hook' }
     ],
@@ -113,6 +113,90 @@ export const CASE_STUDIES = {
     primaryUrl: 'https://agywrapped.yassinr.me/',
     primaryLabel: 'Launch Site',
     secondaryUrl: 'https://github.com/yvs1n/antigravitywrapped',
+    secondaryLabel: 'GitHub Repo'
+  },
+  agypet: {
+    eyebrow: 'CASE STUDY 06 · .NET 8 NATIVEAOT DESKTOP COMPANION',
+    title: 'AgyPet',
+    subtitle: 'Ultra-Lean Cross-Platform Desktop Overlay Reacting to Live Coding Telemetry',
+    problem:
+      'Ambient developer companions commonly require bloated Electron runtimes (>120 MB) that eat background RAM and steal pointer focus during active IDE sessions.',
+    metrics: [
+      { value: '~429 KB', label: 'Self-Contained Binary' },
+      { value: '20 States', label: 'Live Agent & IDE Reactions' },
+      { value: 'NativeAOT', label: 'Zero .NET Runtime Deps' }
+    ],
+    highlights: [
+      'Compiles with C# / .NET 8 NativeAOT trimming to roughly ~429 KB with sub-millisecond cold startup and minimal resident memory.',
+      'Translates live build, debug, compile, and idle coding states into 20 expressive pixel-sprite animations on a click-through transparent window.',
+      'Avoids foreground window focus interruption cleanly across multi-monitor developer setups.'
+    ],
+    pipeline: ['IDE & Agent Signals', '.NET 8 NativeAOT Core', '20-State Machine', 'Click-Through Overlay'],
+    primaryUrl: 'https://agypet.pages.dev/',
+    primaryLabel: 'Visit Site',
+    secondaryUrl: 'https://github.com/yvs1n/agypet',
+    secondaryLabel: 'GitHub Repo'
+  },
+  masrufi: {
+    eyebrow: 'CASE STUDY 07 · PERSONAL FINANCE & IOS SHORTCUT PIPELINE',
+    title: 'Masrufi',
+    subtitle: 'AED Salary Waterfall, Tuition Runway Simulator & Action Button Quick-Logger',
+    problem:
+      'Generic budgeting apps add manual categorization steps for simple daily spends and miss UAE multi-semester tuition cliffs alongside bi-weekly income waterfalls.',
+    metrics: [
+      { value: 'React 19', label: 'Modern Client Runtime' },
+      { value: '1-Tap', label: 'iPhone Action Button Sync' },
+      { value: 'AED Native', label: 'Tuition Runway Modeling' }
+    ],
+    highlights: [
+      'Connects physical iPhone Action Button Apple Shortcuts directly to lightweight webhook ingestion for sub-2-second coffee/transit logging.',
+      'Separates recurring salary waterfalls from lumpy university tuition deadlines so discretionary runway stays accurate month-to-month.',
+      'Reacts immediately to cashflow scenarios with zero external ad trackers or banking credential scraping.'
+    ],
+    pipeline: ['iPhone Action Button', 'Shortcut Webhook API', 'Waterfall Allocation', 'React 19 Runway UI'],
+    primaryUrl: 'https://masrufi.pages.dev/',
+    primaryLabel: 'Open Live App'
+  },
+  qrtendance: {
+    eyebrow: 'CASE STUDY 08 · GEOFENCED CLASSROOM VERIFICATION',
+    title: 'QRTendance',
+    subtitle: 'Paperless Rotating QR & GPS-Geofenced Cohort Attendance Engine',
+    problem:
+      'Calling roll or passing paper sheets across large IGCSE and A-Level cohorts wastes teaching minutes and invites remote proxy check-ins from outside the classroom.',
+    metrics: [
+      { value: 'GPS Lock', label: 'Radius Geofence Guard' },
+      { value: 'Pearson TA', label: 'Built for Live Cohorts' },
+      { value: 'Instant', label: 'CSV & Cohort Sync' }
+    ],
+    highlights: [
+      'Pairs classroom display QR tokens with browser geolocation distance checks so only physically present students validate attendance.',
+      'Eliminates manual spreadsheet tallying across large teaching assistant labs and exam revision workshops.',
+      'Streams check-in totals cleanly to instructor dashboards in real time via Firebase.'
+    ],
+    pipeline: ['Session Room Setup', 'Timed QR Token', 'Client GPS Haversine', 'Realtime Cohort Roster'],
+    primaryUrl: 'https://qrtendance-app.web.app/',
+    primaryLabel: 'Launch App'
+  },
+  homeworker: {
+    eyebrow: 'CASE STUDY 09 · SOCRATIC AI PEDAGOGY WORKFLOW',
+    title: 'Homeworker',
+    subtitle: 'Step-by-Step Checkpoint Tutor Enforcing Reasoning Before Answers',
+    problem:
+      'Standard LLM chat interfaces immediately hand students completed homework solutions, bypassing conceptual understanding and exam readiness.',
+    metrics: [
+      { value: 'Next.js', label: 'App Router Architecture' },
+      { value: 'Checkpoints', label: 'Gated Reasoning Loops' },
+      { value: 'Socratic', label: 'Hint-First Prompting' }
+    ],
+    highlights: [
+      'Decomposes assignments into sequential reasoning checkpoints where each step unlocks only after genuine student input.',
+      'Adapts hint scaffolding dynamically based on student misconceptions rather than dumping final derivations upfront.',
+      'Built from direct teaching assistant experience mentoring 1,000+ IGCSE and A-Level STEM students.'
+    ],
+    pipeline: ['Problem Ingestion', 'Sub-Goal Decomposition', 'Student Input Gate', 'Adaptive Socratic Hint'],
+    primaryUrl: 'https://homeworker-five.vercel.app/',
+    primaryLabel: 'Try Homeworker',
+    secondaryUrl: 'https://github.com/yvs1n/homeworker',
     secondaryLabel: 'GitHub Repo'
   }
 };
