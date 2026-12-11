@@ -23,16 +23,6 @@ export function updateMobileHeroLayout() {
 }
 
 export function initHeroLayout() {
-  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  if (!prefersReducedMotion && typeof window.gsap !== 'undefined') {
-    window.gsap.fromTo(
-      '.hero-meta-line',
-      { opacity: 0, y: 12 },
-      { opacity: 1, y: 0, duration: 0.9, stagger: 0.12, ease: 'power2.out', delay: 0.35 }
-    );
-  }
-
   // Scoped spotlight glow on RAGAB (rAF-throttled, zero forced reflows)
   document.querySelectorAll('.hero-spotlight-wrapper').forEach((spotlightWrapper) => {
     let rafPending = false;

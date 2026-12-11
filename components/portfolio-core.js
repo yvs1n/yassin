@@ -1,8 +1,8 @@
 // Keep body scroll locked to preserve panel transitions without bounce
 document.body.style.overflow = 'hidden';
 
-// Only honour the system "reduce motion" setting on touch devices (phones/tablets)
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce) and (pointer: coarse)').matches;
+// Honour the system "reduce motion" setting for entrances and transitions
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -293,22 +293,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 // --- 3. GSAP Advanced Scroll Animations ---
 
-// Hero entrance fires AFTER preloader exits
-function triggerHeroAnimations() {
-    gsap.from(".scroll-indicator", {
-        opacity: 0,
-        y: 20,
-        duration: 1.2,
-        ease: "power3.out",
-        delay: 0.3
-    });
-}
-
-// Also call immediately in case preloader was already removed (e.g. fast reload)
-if (!document.getElementById('preloader')) {
-    triggerHeroAnimations();
-}
-
 // Scoped Panel Content Reveal — subtle y-only settle so content is always 100% painted
 function animatePanelEntrance(panel, direction = 1) {
     if (!panel || prefersReducedMotion) return;
@@ -487,12 +471,28 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         window.history.pushState({ index }, '', cleanUrl);
     }
 
+    const nextPanel = panels[index];
+
+    // Reduced motion: switch panels immediately instead of sweeping the curtain.
+    if (prefersReducedMotion) {
+        currentIndex = index;
+        syncActiveNav(index);
+        const targetScroll = (!resetScroll && direction === -1)
+            ? (panelScrollPositions[index] || 0)
+            : 0;
+        nextPanel.scrollTop = targetScroll;
+        panelScrollPositions[index] = targetScroll;
+        updateMobileControls();
+        if (typeof window.refreshCursor === 'function') {
+            window.refreshCursor();
+        }
+        return;
+    }
+
     isAnimating = true;
-    navigationCooldownUntil = now + 780;
+    navigationCooldownUntil = now + 540;
     document.body.classList.add('is-transitioning');
 
-    const prevPanel = panels[currentIndex];
-    const nextPanel = panels[index];
     const title = sectionTitles[index] || "LOADING";
     curtainText.textContent = title;
 
@@ -526,9 +526,9 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         }
     });
 
-    tl.to(curtain, { yPercent: 0, duration: 0.34, ease: "power3.inOut", force3D: true }, 0)
-      .to(curtainText, { strokeDashoffset: 0, duration: 0.38, ease: "power2.inOut" }, 0.12)
-      .to(curtainText, { fill: "var(--secondary)", duration: 0.18, ease: "power2.out" }, 0.38)
+    tl.to(curtain, { yPercent: 0, duration: 0.24, ease: "power3.inOut", force3D: true }, 0)
+      .to(curtainText, { strokeDashoffset: 0, duration: 0.28, ease: "power2.inOut" }, 0.08)
+      .to(curtainText, { fill: "var(--secondary)", duration: 0.12, ease: "power2.out" }, 0.26)
       .add(() => {
           syncActiveNav(index);
 
@@ -539,12 +539,12 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
           nextPanel.scrollTop = targetScroll;
           panelScrollPositions[index] = targetScroll;
       })
-      .to(curtain, { yPercent: exitY, duration: 0.34, ease: "power3.inOut", force3D: true }, "+=0.1")
+      .to(curtain, { yPercent: exitY, duration: 0.24, ease: "power3.inOut", force3D: true }, "+=0.04")
       .add(() => {
           if (index > 0 && nextPanel.scrollTop === 0) {
               animatePanelEntrance(nextPanel, direction);
           }
-      }, "-=0.22")
+      }, "-=0.16")
       .set(curtain, { display: "none" });
 }
 
