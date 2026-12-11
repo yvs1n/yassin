@@ -6,8 +6,8 @@
 import { AsciiAvatar } from './components/ascii-avatar.js?v=28';
 import { initHeroLayout, updateMobileHeroLayout } from './components/hero-layout.js';
 import { initNeuralCanvas } from './components/neural-canvas.js?v=42';
-import { initTwinDock } from './components/twin-dock.js?v=45';
-import { initCaseStudies } from './components/case-studies.js?v=43';
+import { initTwinDock } from './components/twin-dock.js?v=46';
+import { initCaseStudies } from './components/case-studies.js?v=44';
 
 function boot() {
   initNeuralCanvas();
