@@ -1,203 +1,203 @@
 /**
- * Interactive Engineering Case Study Modal & Architecture Visualizers
- * Powers deep-dive architectural breakdowns for NaviCampus, Blackboarder,
- * AgyDock, RustMySpotify, and Antigravity Wrapped.
+ * Case study modal & architecture visualizers
+ * Powers deep-dives for NaviCampus, Blackboarder, AgyDock, RustMySpotify,
+ * Antigravity Wrapped, AgyPet, Masrufi, QRTendance, and Homeworker.
  */
 
 export const CASE_STUDIES = {
   navicampus: {
-    eyebrow: 'CASE STUDY 01 · SPATIAL ROUTING ENGINE',
+    eyebrow: 'CASE STUDY · CAMPUS ROUTING',
     title: 'NaviCampus',
-    subtitle: 'Climate-Aware & Step-Free Multi-Floor Graph Navigation',
+    subtitle: 'A campus map that routes around heat and stairs',
     problem:
-      'Standard GPS maps treat sprawling UAE university campuses as flat outdoor roads—routing students through 45°C desert heat across disconnected stairs and unmarked building entrances.',
+      'Normal map apps treat campus buildings as flat blocks. They don\'t know about indoor walkways, shade, or stairs, so they send students across 45°C concrete and up the nearest staircase.',
     metrics: [
-      { value: '0 ms', label: 'Server Routing Latency' },
-      { value: '3 Modes', label: 'Shortest · Coolest · Step-Free' },
-      { value: 'Multi-Floor', label: 'In-Browser Graph Compiler' }
+      { value: '0 ms', label: 'server round-trip' },
+      { value: '3 modes', label: 'shortest · coolest · step-free' },
+      { value: 'In-browser', label: 'floor plans → graph' }
     ],
     highlights: [
-      'Custom edge-weight heuristic assigns AC skywalks, shaded concourses, and elevators dynamic cost multipliers per routing profile.',
-      'In-browser Vector Topology Compiler converts floor plans into single-read graph bundles for offline-resilient client A* pathfinding.',
-      'Strict Step-Free mode prunes staircases and steep ramps cleanly at the adjacency-graph level before traversal.'
+      'Each route type uses its own costs: the coolest route favours AC skywalks and shade, step-free avoids stairs and steep ramps, and shortest just counts distance.',
+      'Floor plans are converted into a graph in the browser, so multi-floor directions work without a server round-trip.',
+      'Step-free mode removes stairs and steep ramps before searching, so it never offers a route you can\'t take.'
     ],
     interactiveType: 'navicampus-graph',
     primaryUrl: 'https://navicampus.app/',
-    primaryLabel: 'Launch Platform',
+    primaryLabel: 'Visit NaviCampus',
     secondaryUrl: 'https://navicampus.app/app',
-    secondaryLabel: 'Open Web App'
+    secondaryLabel: 'Open web app'
   },
   blackboarder: {
-    eyebrow: 'CASE STUDY 02 · BILINGUAL LMS & E2EE ARCHITECTURE',
+    eyebrow: 'CASE STUDY · BLACKBOARD EXTENSION',
     title: 'Blackboarder',
-    subtitle: 'Arabic/English Deadline NLP, UOS 4.0 GPA Engine & AES-256-GCM Sync',
+    subtitle: 'Arabic and English deadlines, GPA tracking, encrypted sync',
     problem:
       'Instructors post exam dates and room shifts buried inside unstructured bilingual announcements across Blackboard Learn Ultra, leaving students missing deadlines without calendar feeds or grade forecasting.',
     metrics: [
-      { value: '724+', label: 'Automated Vitest Specs' },
-      { value: '7 Univs', label: 'UAE Grading Presets' },
-      { value: 'AES-256', label: 'Zero-Knowledge Sync' }
+      { value: '724', label: 'automated tests' },
+      { value: '7', label: 'UAE universities' },
+      { value: 'AES-256', label: 'encrypted device sync' }
     ],
     highlights: [
-      'Deterministic local NLP engine extracts English and colloquial Arabic relative dates (e.g. "الأحد بعد القادم") before falling back to optional hybrid AI.',
-      'WebCrypto AES-256-GCM encrypts schedule state client-side using a 10-character pairing key before touching Cloudflare Workers sync.',
-      'Generates signed live .ics WebCal feeds for Apple, Google, and Outlook Calendars alongside an offline companion PWA.'
+      'A local parser pulls dates out of English and Arabic text, including relative phrases like "الأحد بعد القادم" (Sunday after next), before any optional AI fallback.',
+      'Schedule data is encrypted in the browser with AES-256-GCM and a 10-character pairing key before it reaches Cloudflare Workers.',
+      'It also generates .ics calendar feeds for Apple, Google, and Outlook, plus an offline PWA.'
     ],
     interactiveType: 'blackboarder-nlp',
     primaryUrl: 'https://blackboarder.pages.dev/',
-    primaryLabel: 'Visit Official Site',
+    primaryLabel: 'Visit Blackboarder',
     secondaryUrl: 'https://github.com/yvs1n/blackboarder-extension',
-    secondaryLabel: 'GitHub Repo'
+    secondaryLabel: 'GitHub'
   },
   agydock: {
-    eyebrow: 'CASE STUDY 03 · WIN32 SYSTEM HOOKS & OFFLINE SPEECH',
+    eyebrow: 'CASE STUDY · WINDOWS KEYBOARD HOOK',
     title: 'AgyDock',
-    subtitle: 'Windows Copilot-Key Edge Notch & Local Voice Bridge',
+    subtitle: 'The Windows Copilot key as a private voice dock',
     problem:
-      'Dedicated hardware Copilot keys on Windows laptops lock users into heavyweight cloud sidebars instead of instantaneous, private voice commands and developer workflow controls.',
+      'The Copilot key on Windows laptops opens a cloud sidebar. I wanted it to open a private voice dock instead.',
     metrics: [
-      { value: 'C# / Win32', label: 'Borderless Edge Notch' },
+      { value: 'C# / Win32', label: 'edge notch' },
       { value: 'Local', label: 'whisper.cpp + KittenTTS' },
-      { value: 'WH_LL', label: 'Non-Stealing Win32 Hook' }
+      { value: 'WH_LL', label: 'keyboard hook' }
     ],
     highlights: [
-      'Intercepts Win+Shift+F23 and global shortcuts via low-level Win32 keyboard hooks inside a borderless WPF edge notch without stealing active window focus.',
-      'Runs speech-to-text offline via whisper.cpp and neural synthesis via KittenTTS, surfacing structured visual cards directly from the notch.',
-      'Monitors active developer agent sessions and exposes non-blocking tool approval allow/deny controls over any foreground app.'
+      'The Copilot key and global shortcuts are captured with a low-level Win32 hook, inside a borderless WPF notch that doesn\'t steal focus.',
+      'Speech-to-text runs locally with whisper.cpp; replies are spoken with KittenTTS.',
+      'It watches active coding-agent sessions and shows allow/deny buttons over any app.'
     ],
-    pipeline: ['Hardware Copilot Key', 'Win32 WH_KEYBOARD_LL', 'whisper.cpp ASR', 'WPF Edge Notch Cards'],
+    pipeline: ['Copilot key', 'Win32 keyboard hook', 'whisper.cpp speech-to-text', 'WPF notch cards'],
     primaryUrl: 'https://github.com/yvs1n/agydock/releases/latest',
     primaryLabel: 'Latest Release',
     secondaryUrl: 'https://github.com/yvs1n/agydock',
-    secondaryLabel: 'GitHub Repo'
+    secondaryLabel: 'GitHub'
   },
   rustmyspotify: {
-    eyebrow: 'CASE STUDY 04 · NATIVE RUST DESKTOP CLIENT',
+    eyebrow: 'CASE STUDY · NATIVE RUST APP',
     title: 'RustMySpotify',
-    subtitle: 'Zero-Electron Spotify Desktop Experience with WASAPI Mixing',
+    subtitle: 'A Spotify desktop client built without Electron',
     problem:
-      'Desktop streaming clients built on full Chromium/Electron bundles consume hundreds of megabytes of RAM for static UI chrome while lacking OS-level audio controls.',
+      'Electron-based streaming clients ship a full Chromium bundle that uses hundreds of megabytes of RAM for static UI, and they still lack OS-level audio controls.',
     metrics: [
-      { value: 'Rust 2024', label: 'Core Native Runtime' },
-      { value: 'v0.2.8', label: 'CI Multi-OS Releases' },
-      { value: '12-Col', label: 'Fusion Dense Layout' }
+      { value: 'Rust 2024', label: 'native core' },
+      { value: 'v0.2.8', label: 'multi-OS releases' },
+      { value: '12-col', label: 'dense layout' }
     ],
     highlights: [
-      'Pairs a lean OS WebView shell with Rust native bindings instead of shipping a bundled browser runtime.',
-      'Integrates Windows WASAPI per-application mixer sliders, fail-safe host-level ad shielding, and atomic self-updating GitHub releases.',
-      'Consolidates synchronized lyrics, queue, and compact playlists inside a 12-column keyboard-friendly Fusion workspace.'
+      'Uses the system WebView plus Rust bindings instead of bundling Chromium.',
+      'Per-app volume sliders through Windows WASAPI, host-level ad blocking, and self-updating GitHub releases.',
+      'Lyrics, queue, and playlists sit in a 12-column keyboard-friendly layout.'
     ],
-    pipeline: ['Rust 2024 Shell', 'Native OS WebView', 'WASAPI Audio Mixer', 'Host Adblock & Lyrics'],
+    pipeline: ['Rust core', 'System WebView', 'WASAPI mixer', 'Ad blocking & lyrics'],
     primaryUrl: 'https://rustmyspotify.yassinr.me/',
-    primaryLabel: 'Project Site',
+    primaryLabel: 'Visit site',
     secondaryUrl: 'https://github.com/yvs1n/rustmyspotify',
-    secondaryLabel: 'GitHub Repo'
+    secondaryLabel: 'GitHub'
   },
   agywrapped: {
-    eyebrow: 'CASE STUDY 05 · ZERO-TELEMETRY ANALYTICS & E2EE HANDOFF',
+    eyebrow: 'CASE STUDY · LOCAL-ONLY YEAR IN REVIEW',
     title: 'Antigravity Wrapped',
-    subtitle: 'Local-First WebGL2 Story Generator & Self-Destructing QR Transfer',
+    subtitle: 'A coding year-in-review that never leaves your machine',
     problem:
       'Year-in-review coding tools routinely upload sensitive local logs or proprietary repo names to third-party SaaS servers just to render shareable cards.',
     metrics: [
-      { value: '0 Bytes', label: 'Source Code Uploaded' },
-      { value: 'WebGL2', label: '1080×1920 Card Render' },
-      { value: '1-Read', label: 'Durable Object Burn' }
+      { value: '0 bytes', label: 'code uploaded' },
+      { value: 'WebGL2', label: '1080×1920 cards' },
+      { value: '1-read', label: 'QR transfer' }
     ],
     highlights: [
-      'Runs purely locally via npx CLI or Electron, aggregating only timestamps, tool counts, and token totals with a built-in Hide Names redaction toggle.',
-      'Renders 8 high-resolution WebGL2 recap cards and supports single-file offline HTML export.',
-      'Transfers cards to phones by encrypting JSON payloads client-side with AES-256-GCM inside the URL hash and burning the Cloudflare Durable Object on first fetch.'
+      'Runs locally through npx or Electron and only reads timestamps, tool counts, and token totals. A Hide Names toggle redacts repo names.',
+      'Renders eight WebGL2 recap cards and can export a single offline HTML file.',
+      'Sends cards to your phone by encrypting the JSON with AES-256-GCM in the URL hash; the Cloudflare Durable Object deletes it after the first fetch.'
     ],
-    pipeline: ['Local CLI Aggregation', 'WebGL2 Canvas Export', 'Client AES-256-GCM', 'Cloudflare 1-Read QR'],
+    pipeline: ['Local CLI aggregation', 'WebGL2 cards', 'AES-256-GCM in URL', 'One-time QR'],
     primaryUrl: 'https://agywrapped.yassinr.me/',
-    primaryLabel: 'Launch Site',
+    primaryLabel: 'Visit site',
     secondaryUrl: 'https://github.com/yvs1n/antigravitywrapped',
-    secondaryLabel: 'GitHub Repo'
+    secondaryLabel: 'GitHub'
   },
   agypet: {
-    eyebrow: 'CASE STUDY 06 · .NET 8 NATIVEAOT DESKTOP COMPANION',
+    eyebrow: 'CASE STUDY · SMALL .NET DESKTOP APP',
     title: 'AgyPet',
-    subtitle: 'Ultra-Lean Cross-Platform Desktop Overlay Reacting to Live Coding Telemetry',
+    subtitle: 'A tiny desktop pet that reacts to your editor',
     problem:
-      'Ambient developer companions commonly require bloated Electron runtimes (>120 MB) that eat background RAM and steal pointer focus during active IDE sessions.',
+      'Most desktop pets ship a full Electron runtime, use 100+ MB of RAM, and steal focus while you\'re coding.',
     metrics: [
-      { value: '~429 KB', label: 'Self-Contained Binary' },
-      { value: '20 States', label: 'Live Agent & IDE Reactions' },
-      { value: 'NativeAOT', label: 'Zero .NET Runtime Deps' }
+      { value: '~429 KB', label: 'single binary' },
+      { value: '20', label: 'editor & agent states' },
+      { value: 'NativeAOT', label: 'no .NET install needed' }
     ],
     highlights: [
-      'Compiles with C# / .NET 8 NativeAOT trimming to roughly ~429 KB with sub-millisecond cold startup and minimal resident memory.',
-      'Translates live build, debug, compile, and idle coding states into 20 expressive pixel-sprite animations on a click-through transparent window.',
-      'Avoids foreground window focus interruption cleanly across multi-monitor developer setups.'
+      'Built with C# and .NET 8 NativeAOT, it trims down to about 429 KB and starts almost instantly.',
+      'Build, debug, compile, and idle states map to 20 pixel-sprite animations on a click-through transparent window.',
+      'It never takes focus, including on multi-monitor setups.'
     ],
-    pipeline: ['IDE & Agent Signals', '.NET 8 NativeAOT Core', '20-State Machine', 'Click-Through Overlay'],
+    pipeline: ['Editor signals', '.NET 8 NativeAOT', '20 states', 'Click-through overlay'],
     primaryUrl: 'https://agypet.pages.dev/',
-    primaryLabel: 'Visit Site',
+    primaryLabel: 'Visit site',
     secondaryUrl: 'https://github.com/yvs1n/agypet',
-    secondaryLabel: 'GitHub Repo'
+    secondaryLabel: 'GitHub'
   },
   masrufi: {
-    eyebrow: 'CASE STUDY 07 · PERSONAL FINANCE & IOS SHORTCUT PIPELINE',
+    eyebrow: 'CASE STUDY · BUDGETING APP',
     title: 'Masrufi',
-    subtitle: 'AED Salary Waterfall, Tuition Runway Simulator & Action Button Quick-Logger',
+    subtitle: 'Budgeting for AED salaries, school fees, and tuition deadlines',
     problem:
-      'Generic budgeting apps add manual categorization steps for simple daily spends and miss UAE multi-semester tuition cliffs alongside bi-weekly income waterfalls.',
+      'Most budgeting apps make you categorize every small purchase, and they don\'t handle AED salaries, school fees, or tuition deadlines.',
     metrics: [
-      { value: 'React 19', label: 'Modern Client Runtime' },
-      { value: '1-Tap', label: 'iPhone Action Button Sync' },
-      { value: 'AED Native', label: 'Tuition Runway Modeling' }
+      { value: 'React 19', label: 'client app' },
+      { value: '1-tap', label: 'iPhone Action Button' },
+      { value: 'AED', label: 'tuition runway' }
     ],
     highlights: [
-      'Connects physical iPhone Action Button Apple Shortcuts directly to lightweight webhook ingestion for sub-2-second coffee/transit logging.',
-      'Separates recurring salary waterfalls from lumpy university tuition deadlines so discretionary runway stays accurate month-to-month.',
-      'Reacts immediately to cashflow scenarios with zero external ad trackers or banking credential scraping.'
+      'An iPhone Action Button shortcut posts to a small webhook, so logging a coffee or bus fare takes about two seconds.',
+      'Recurring salary and one-off tuition deadlines are tracked separately, so the remaining budget stays realistic.',
+      'No ad trackers and no bank credentials — just the numbers you enter.'
     ],
-    pipeline: ['iPhone Action Button', 'Shortcut Webhook API', 'Waterfall Allocation', 'React 19 Runway UI'],
+    pipeline: ['iPhone Action Button', 'Shortcut webhook', 'Salary allocation', 'React 19 UI'],
     primaryUrl: 'https://masrufi.pages.dev/',
-    primaryLabel: 'Open Live App'
+    primaryLabel: 'Open Masrufi'
   },
   qrtendance: {
-    eyebrow: 'CASE STUDY 08 · GEOFENCED CLASSROOM VERIFICATION',
+    eyebrow: 'CASE STUDY · CLASS ATTENDANCE',
     title: 'QRTendance',
-    subtitle: 'Paperless Rotating QR & GPS-Geofenced Cohort Attendance Engine',
+    subtitle: 'QR check-in that proves students are actually in class',
     problem:
       'Calling roll or passing paper sheets across large IGCSE and A-Level cohorts wastes teaching minutes and invites remote proxy check-ins from outside the classroom.',
     metrics: [
-      { value: 'GPS Lock', label: 'Radius Geofence Guard' },
-      { value: 'Pearson TA', label: 'Built for Live Cohorts' },
-      { value: 'Instant', label: 'CSV & Cohort Sync' }
+      { value: 'GPS', label: 'location check' },
+      { value: 'Pearson TA', label: 'built for live cohorts' },
+      { value: 'Instant', label: 'CSV & roster sync' }
     ],
     highlights: [
-      'Pairs classroom display QR tokens with browser geolocation distance checks so only physically present students validate attendance.',
-      'Eliminates manual spreadsheet tallying across large teaching assistant labs and exam revision workshops.',
-      'Streams check-in totals cleanly to instructor dashboards in real time via Firebase.'
+      'The classroom screen shows a rotating QR code; the browser checks the student\'s distance from the room before accepting the check-in.',
+      'No paper sheets or spreadsheet tallying for large cohorts and revision sessions.',
+      'Check-in counts update live in the instructor dashboard through Firebase.'
     ],
-    pipeline: ['Session Room Setup', 'Timed QR Token', 'Client GPS Haversine', 'Realtime Cohort Roster'],
+    pipeline: ['Room setup', 'Timed QR code', 'Distance check', 'Live roster'],
     primaryUrl: 'https://qrtendance-app.web.app/',
-    primaryLabel: 'Launch App'
+    primaryLabel: 'Open QRTendance'
   },
   homeworker: {
-    eyebrow: 'CASE STUDY 09 · SOCRATIC AI PEDAGOGY WORKFLOW',
+    eyebrow: 'CASE STUDY · STUDY TUTOR',
     title: 'Homeworker',
-    subtitle: 'Step-by-Step Checkpoint Tutor Enforcing Reasoning Before Answers',
+    subtitle: 'A tutor that makes you reason before it answers',
     problem:
       'Standard LLM chat interfaces immediately hand students completed homework solutions, bypassing conceptual understanding and exam readiness.',
     metrics: [
-      { value: 'Next.js', label: 'App Router Architecture' },
-      { value: 'Checkpoints', label: 'Gated Reasoning Loops' },
-      { value: 'Socratic', label: 'Hint-First Prompting' }
+      { value: 'Next.js', label: 'app' },
+      { value: '1 step', label: 'at a time' },
+      { value: 'Hints', label: 'before answers' }
     ],
     highlights: [
-      'Decomposes assignments into sequential reasoning checkpoints where each step unlocks only after genuine student input.',
-      'Adapts hint scaffolding dynamically based on student misconceptions rather than dumping final derivations upfront.',
-      'Built from direct teaching assistant experience mentoring 1,000+ IGCSE and A-Level STEM students.'
+      'Each problem is split into steps, and the next step only unlocks after the student writes their reasoning.',
+      'Hints adapt to what the student got wrong instead of showing the final answer.',
+      'Built from my experience as a teaching assistant for 1,000+ IGCSE and A-Level students.'
     ],
-    pipeline: ['Problem Ingestion', 'Sub-Goal Decomposition', 'Student Input Gate', 'Adaptive Socratic Hint'],
+    pipeline: ['Problem', 'Step-by-step', 'Student answers', 'Hints'],
     primaryUrl: 'https://homeworker-five.vercel.app/',
     primaryLabel: 'Try Homeworker',
     secondaryUrl: 'https://github.com/yvs1n/homeworker',
-    secondaryLabel: 'GitHub Repo'
+    secondaryLabel: 'GitHub'
   }
 };
 
@@ -206,11 +206,11 @@ function renderInteractiveWidget(study) {
     return `
       <div class="cs-interactive-box" data-widget="navicampus">
         <div class="cs-interactive-head">
-          <span class="cs-interactive-label">INTERACTIVE GRAPH SIMULATOR · QUAD → ENG-M11</span>
+          <span class="cs-interactive-label">TRY THE ROUTE · QUAD → LAB M11</span>
           <div class="cs-mode-pills" role="group" aria-label="Routing mode selector">
             <button type="button" class="cs-mode-btn active" data-route-mode="coolest">Coolest Route</button>
             <button type="button" class="cs-mode-btn" data-route-mode="stepfree">Step-Free</button>
-            <button type="button" class="cs-mode-btn" data-route-mode="shortest">Naive Shortest</button>
+            <button type="button" class="cs-mode-btn" data-route-mode="shortest">Shortest</button>
           </div>
         </div>
         <svg class="cs-graph-svg" viewBox="0 0 560 170" aria-label="NaviCampus interactive routing topology">
@@ -250,7 +250,7 @@ function renderInteractiveWidget(study) {
           <text x="505" y="114" text-anchor="middle" class="cs-node-txt">LAB M11</text>
         </svg>
         <p class="cs-route-readout" id="cs-navi-readout">
-          <strong>92% Indoor AC:</strong> Prioritizes Skywalk A + Atrium Corridor. Minimal heat exposure vs +45m walk.
+          <strong>92% indoors:</strong> Skywalk A + Atrium Corridor. About 45 m extra to stay in AC.
         </p>
       </div>
     `;
@@ -260,7 +260,7 @@ function renderInteractiveWidget(study) {
     return `
       <div class="cs-interactive-box" data-widget="blackboarder">
         <div class="cs-interactive-head">
-          <span class="cs-interactive-label">LIVE BILINGUAL PARSER TRACE</span>
+          <span class="cs-interactive-label">TRY THE PARSER</span>
           <div class="cs-mode-pills" role="group" aria-label="Announcement sample selector">
             <button type="button" class="cs-mode-btn active" data-nlp-sample="ar">Arabic Notice</button>
             <button type="button" class="cs-mode-btn" data-nlp-sample="en">English Syllabus</button>
@@ -268,11 +268,11 @@ function renderInteractiveWidget(study) {
         </div>
         <div class="cs-nlp-grid">
           <div class="cs-nlp-col">
-            <span class="cs-nlp-caption">UNSTRUCTURED INPUT</span>
+            <span class="cs-nlp-caption">WHAT THE PROFESSOR WROTE</span>
             <p class="cs-nlp-raw" id="cs-nlp-raw">"تم تأجيل كويز الدوائر إلى الأحد بعد القادم الساعة 10 صباحاً في قاعة M11-204"</p>
           </div>
           <div class="cs-nlp-col">
-            <span class="cs-nlp-caption">EXTRACTED STRUCTURED OUTPUT</span>
+            <span class="cs-nlp-caption">WHAT BLACKBOARDER SAVES</span>
             <pre class="cs-nlp-json" id="cs-nlp-json">{
   "type": "Quiz · Circuits",
   "offset": "Sunday +2w · 10:00",
@@ -288,7 +288,7 @@ function renderInteractiveWidget(study) {
   if (Array.isArray(study.pipeline)) {
     return `
       <div class="cs-interactive-box">
-        <span class="cs-interactive-label">SYSTEM ARCHITECTURE PIPELINE</span>
+        <span class="cs-interactive-label">HOW IT FITS TOGETHER</span>
         <div class="cs-pipeline-row">
           ${study.pipeline
             .map((step, idx) => `<div class="cs-pipe-step"><span class="cs-pipe-num">0${idx + 1}</span><span>${step}</span></div>`)
@@ -314,15 +314,15 @@ export function initCaseStudies() {
       const modes = {
         coolest: {
           points: '55,88 210,34 365,34 505,88',
-          text: '<strong>92% Indoor AC:</strong> Prioritizes Skywalk A + Atrium Corridor. Minimal heat exposure with +45m climate detour.'
+          text: '<strong>92% indoors:</strong> Skywalk A + Atrium Corridor. About 45 m extra to stay in AC.'
         },
         stepfree: {
           points: '55,88 205,142 375,142 505,88',
-          text: '<strong>0 Stairs · Accessible:</strong> Routes through Elevator B and Ground Concourse; zero steps or escalators.'
+          text: '<strong>No stairs:</strong> Elevator B + Ground Concourse.'
         },
         shortest: {
           points: '55,88 280,92 505,88',
-          text: '<strong>Direct Line (Unshaded):</strong> Shortest geometric distance across Sun Plaza (45°C exposure + 24 steps).'
+          text: '<strong>Shortest distance,</strong> but crosses Sun Plaza in 45°C and 24 steps.'
         }
       };
       const path = bodyEl.querySelector('#cs-navi-path');
@@ -390,14 +390,14 @@ export function initCaseStudies() {
       </div>
 
       <div class="cs-block">
-        <h3>Problem &amp; Constraints</h3>
+        <h3>The problem</h3>
         <p>${study.problem}</p>
       </div>
 
       ${renderInteractiveWidget(study)}
 
       <div class="cs-block">
-        <h3>Architecture Decisions</h3>
+        <h3>How it works</h3>
         <ul class="cs-highlights">
           ${study.highlights.map((item) => `<li>${item}</li>`).join('')}
         </ul>

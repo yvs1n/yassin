@@ -1,5 +1,5 @@
 /**
- * Digital Twin Conversational Engine
+ * AI assistant conversational engine
  * Hybrid client-side BM25 + fuzzy edit-distance retrieval, synonym/stem normalization,
  * multi-turn coreference, multi-topic answer synthesis, and optional Cloudflare Workers AI (/api/twin).
  */

@@ -1,7 +1,7 @@
 /**
- * Digital Twin Conversational Dock UI
+ * Ask-my-AI chat dock UI
  * Manages suggestion chips, chat bubbles, typing indicator,
- * clear-chat control, and keyboard shortcuts (/ to focus, Esc to skip/blur).
+ * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
 import { TwinAgent } from './twin-agent.js?v=44';
@@ -25,7 +25,7 @@ export function initTwinDock({ avatar }) {
   const exchangeBox = document.getElementById('twin-exchange');
   if (!dockWrapper || !chipsContainer || !inputForm || !inputField || !exchangeBox) return null;
 
-  const defaultPlaceholder = inputField.getAttribute('placeholder') || "Ask Yassin's Twin anything... (/)";
+  const defaultPlaceholder = inputField.getAttribute('placeholder') || "Ask about my projects or CV... (/)";
   let hasMessages = false;
   let isExpanded = false;
   let voiceReplyPending = false;
@@ -244,7 +244,7 @@ export function initTwinDock({ avatar }) {
       isListening = active;
       micBtn.classList.toggle('is-listening', active);
       micBtn.setAttribute('aria-pressed', String(active));
-      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Click to speak to Twin');
+      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Ask by voice');
       if (active) {
         hadRecError = false;
         clearTimeout(statusNoticeTimer);

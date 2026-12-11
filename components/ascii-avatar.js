@@ -167,7 +167,7 @@ export class AsciiAvatar {
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Subtle mouth shimmer while Digital Twin is speaking
+    // Subtle mouth shimmer while the AI assistant is speaking
     if (this.isTalking && Math.random() < 0.45) {
       this.ctx.globalCompositeOperation = 'source-over';
       const mx0 = Math.round(cols * 0.44);

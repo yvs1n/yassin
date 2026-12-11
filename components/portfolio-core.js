@@ -721,9 +721,9 @@ if (contactForm) {
     contactForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        // Visual Feedback: Transmitting State
+        // Visual feedback: sending state
         const originalBtnText = submitBtn.textContent;
-        submitBtn.textContent = "TRANSMITTING...";
+        submitBtn.textContent = "Sending...";
         submitBtn.classList.add('submitting-btn');
         
         const formData = new FormData(contactForm);
@@ -742,11 +742,11 @@ if (contactForm) {
                 contactForm.reset();
                 successModal.classList.add('active');
             } else {
-                alert("Transmission failed. Please try again or direct email.");
+                alert("Couldn't send. Please try again or email me directly.");
             }
         } catch (error) {
             console.error("Form Error:", error);
-            alert("Connection error. Secure channel interrupted.");
+            alert("Connection error. Please try again, or email me directly.");
         } finally {
             // Restore Button
             submitBtn.textContent = originalBtnText;
