@@ -249,8 +249,100 @@
     <link rel="preload" as="font" type="font/woff2" href="fonts/fira-code-latin.woff2?v=1" crossorigin fetchpriority="high">
     <link rel="preload" as="image" href="img/yassin-ascii-source.webp?v=27" fetchpriority="high">
     <link rel="alternate" type="text/plain" href="https://yassinr.me/llms.txt" title="LLM-friendly portfolio summary">
-    <link rel="stylesheet" href="styles/base.css?v=50">
-    <link rel="stylesheet" href="styles/hero.css?v=44">
+    <!-- Preloader: inline critical styles so it paints before any CSS arrives -->
+    <div id="preloader" aria-hidden="true">
+        <style>
+            #preloader {
+                position: fixed;
+                inset: 0;
+                z-index: 9999;
+                background: #050505;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 18px;
+                opacity: 1;
+                transition: opacity 0.45s ease, visibility 0.45s ease;
+            }
+            #preloader.is-done {
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+            }
+            #preloader .pl-mono {
+                font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+                font-size: 1.05rem;
+                font-weight: 800;
+                letter-spacing: 0.32em;
+                color: #f5f5f7;
+                text-transform: uppercase;
+            }
+            #preloader .pl-bar {
+                width: 148px;
+                height: 1px;
+                background: rgb(255 255 255 / 0.14);
+                position: relative;
+                overflow: hidden;
+            }
+            #preloader .pl-fill {
+                position: absolute;
+                inset: 0;
+                background: #5b9dff;
+                transform-origin: left;
+                transform: scaleX(0);
+                transition: transform 0.35s ease;
+            }
+        </style>
+        <div class="pl-mono">YR</div>
+        <div class="pl-bar"><div class="pl-fill" id="pl-fill"></div></div>
+    </div>
+    <script>
+        // Progress creeps quickly to ~86% while assets stream, then jumps
+        // to 100% and lifts on window load — with a 4s hard cap so the
+        // preloader can never trap the visitor, and it stays out of the
+        // way entirely for reduced-motion users.
+        (function () {
+            var fill = document.getElementById('pl-fill');
+            var pre = document.getElementById('preloader');
+            if (!pre) return;
+            var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            var pct = 0;
+
+            function setPct(p) {
+                pct = Math.max(pct, Math.min(p, 100));
+                if (fill) fill.style.transform = 'scaleX(' + (pct / 100) + ')';
+            }
+
+            function lift() {
+                clearInterval(creep);
+                setPct(100);
+                setTimeout(function () {
+                    pre.classList.add('is-done');
+                    // Release scroll + notify listeners (hero reveals)
+                    document.documentElement.classList.remove('is-preloading');
+                    window.dispatchEvent(new CustomEvent('preloader:done'));
+                }, reduce ? 0 : 250);
+            }
+
+            // Lock scroll while covered so the visitor can't scroll a
+            // half-painted page underneath
+            document.documentElement.classList.add('is-preloading');
+
+            var creep = setInterval(function () {
+                setPct(pct + 8 + Math.random() * 14);
+            }, 170);
+
+            if (document.readyState === 'complete') {
+                lift();
+            } else {
+                window.addEventListener('load', lift, { once: true });
+                setTimeout(lift, 4000); // hard cap
+            }
+        })();
+    </script>
+    <link rel="stylesheet" href="styles/base.css?v=51">
+    <link rel="stylesheet" href="styles/hero.css?v=45">
     <link rel="stylesheet" href="styles/twin-dock.css?v=45">
     <link rel="stylesheet" href="styles/responsive.css?v=42">
 </head>

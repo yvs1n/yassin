@@ -50,6 +50,13 @@ html {
     -webkit-text-size-adjust: 100%;
 }
 
+/* Scroll lock while the preloader covers the page */
+html.is-preloading,
+html.is-preloading body {
+    overflow: hidden;
+    height: 100%;
+}
+
 button, a, [role="button"] {
     touch-action: manipulation;
 }
