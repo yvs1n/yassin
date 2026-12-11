@@ -272,14 +272,15 @@
             }
             #preloader .pl-mono {
                 font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-                font-size: 1.05rem;
+                font-size: clamp(3rem, 8vw, 6rem);
                 font-weight: 800;
-                letter-spacing: 0.32em;
+                letter-spacing: -0.04em;
+                line-height: 0.88;
                 color: #f5f5f7;
                 text-transform: uppercase;
             }
             #preloader .pl-bar {
-                width: 148px;
+                width: 200px;
                 height: 1px;
                 background: rgb(255 255 255 / 0.14);
                 position: relative;
