@@ -6,6 +6,7 @@
 
 import { TwinAgent } from './twin-agent.js?v=47';
 
+
 function escapeHtml(str) {
   return str
     .replace(/&/g, '&amp;')
@@ -43,6 +44,31 @@ export function initTwinDock({ avatar }) {
     statusNoticeTimer = setTimeout(() => {
       if (!isListening) inputField.placeholder = defaultPlaceholder;
     }, 4000);
+  }
+
+  // Small toast that pops out of the send button — used for guard-rail
+  // feedback (rate limit, cooldown, empty input) so the message is
+  // unmissable instead of only living inside the placeholder.
+  function showSendPop(msg) {
+    if (!submitBtn) {
+      showInputNotice(msg);
+      return;
+    }
+    let pop = document.getElementById('twin-send-pop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'twin-send-pop';
+      pop.className = 'twin-send-pop';
+      pop.setAttribute('role', 'status');
+      submitBtn.parentElement.appendChild(pop);
+    }
+    pop.textContent = msg;
+    pop.classList.remove('is-visible');
+    // Restart the pop animation
+    void pop.offsetWidth;
+    pop.classList.add('is-visible');
+    clearTimeout(statusNoticeTimer);
+    statusNoticeTimer = setTimeout(() => pop.classList.remove('is-visible'), 2600);
   }
 
   function stopListeningIfActive() {
@@ -119,7 +145,11 @@ export function initTwinDock({ avatar }) {
       `;
       exchangeBox.appendChild(typingRow);
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
-      if (submitBtn) submitBtn.disabled = true;
+      if (submitBtn) {
+        submitBtn.disabled = false; // keep clickable so the guard-rail pop can fire
+        submitBtn.classList.add('is-busy');
+        submitBtn.setAttribute('aria-disabled', 'true');
+      }
     },
 
     onTyping: (isTyping) => {
@@ -165,7 +195,11 @@ export function initTwinDock({ avatar }) {
     onDone: (followups, response) => {
       document.getElementById('twin-typing-row')?.remove();
       document.getElementById('twin-skip-hint')?.remove();
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('is-busy');
+        submitBtn.setAttribute('aria-disabled', 'false');
+      }
       renderChips(followups);
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
       speakBubbles(response?.bubbles);
@@ -223,20 +257,27 @@ export function initTwinDock({ avatar }) {
     stopListeningIfActive();
     stopSpeechOutput();
     const query = inputField.value.trim();
-    if (!query || twin.isProcessing) return;
+    if (!query || twin.isProcessing) {
+      if (!query && !twin.isProcessing) {
+        showSendPop('Type a question first');
+      } else if (twin.isProcessing) {
+        showSendPop('One moment — still answering the last question');
+      }
+      return;
+    }
     // Guard rail: basic length + rate limiting (client side; the server
     // enforces its own caps when the Workers AI endpoint is live)
     if (query.length > 300) {
-      showInputNotice('Question too long — keep it under 300 characters');
+      showSendPop('Question too long — keep it under 300 characters');
       return;
     }
     const now = Date.now();
     if (now - lastAskAt < 1200) {
-      showInputNotice('One moment — still answering the last question');
+      showSendPop('One moment — still answering the last question');
       return;
     }
     if (askTimestamps.length >= 5 && now - askTimestamps[0] < 30000) {
-      showInputNotice('Slow down a little — try again in a few seconds');
+      showSendPop('Slow down a little — try again in a few seconds');
       return;
     }
     lastAskAt = now;
@@ -275,17 +316,37 @@ export function initTwinDock({ avatar }) {
       }
     };
 
-    const startListening = () => {
+    const startListening = async () => {
       if (isListening || twin.isProcessing) return;
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
+      // Ask for mic permission explicitly first: getUserMedia is what
+      // triggers the browser's permission prompt. recognition.start()
+      // alone can fail with 'not-allowed' without ever prompting (e.g.
+      // when the speech service denies access pre-prompt).
+      let stream = null;
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
+      } catch {
+        setListeningState(false, true);
+        showSendPop('Mic permission denied — allow it in the browser bar');
+        return;
+      }
       try {
         setListeningState(true);
         recognition.start();
       } catch {
         setListeningState(false);
-        showInputNotice('Unable to start mic — check browser permissions');
+        showSendPop('Unable to start mic — check browser permissions');
+      } finally {
+        // Release the capture so the browser mic indicator turns off;
+        // recognition keeps its own handle to the device.
+        if (stream) {
+          try { stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        }
       }
     };
 
@@ -317,13 +378,13 @@ export function initTwinDock({ avatar }) {
       hadRecError = true;
       setListeningState(false, true);
       if (code === 'not-allowed' || code === 'service-not-allowed') {
-        showInputNotice('Speech blocked by browser/mic permission — type instead');
+        showSendPop('Speech blocked by browser/mic permission — type instead');
       } else if (code === 'audio-capture') {
-        showInputNotice('No microphone detected on this device');
+        showSendPop('No microphone detected on this device');
       } else if (code === 'network') {
-        showInputNotice('Browser speech service unavailable — type instead');
+        showSendPop('Browser speech service unavailable — type instead');
       } else if (code === 'no-speech') {
-        showInputNotice('No speech heard — tap mic and try again');
+        showSendPop('No speech heard — tap mic and try again');
       }
     });
 
