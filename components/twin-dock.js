@@ -351,11 +351,6 @@ export function initTwinDock({ avatar }) {
       pop.classList.add('is-visible');
       clearTimeout(statusNoticeTimer);
       statusNoticeTimer = setTimeout(() => pop.classList.remove('is-visible'), 3200);
-      // Also swap the placeholder for a few seconds as a second channel
-      inputField.placeholder = msg;
-      setTimeout(() => {
-        if (!isListening) inputField.placeholder = defaultPlaceholder;
-      }, 3200);
     };
 
     // ── Native speech path (mobile) ──

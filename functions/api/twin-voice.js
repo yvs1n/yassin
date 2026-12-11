@@ -103,11 +103,10 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
+    // ponytail: Uint8Array is the documented working pattern for
+    // @cf/openai/whisper binary input; ArrayBuffer variant failed here.
     const result = await env.AI.run('@cf/openai/whisper', {
-      // The schema declares `audio` as binary. Passing a Uint8Array can
-      // fail runtime type validation ("Transcription failed" with no
-      // detail) — an ArrayBuffer is the accepted binary form.
-      audio
+      audio: new Uint8Array(audio)
     });
     // Charge the estimate only on success (failed runs are Cloudflare's
     // problem, and erring low here could let spend drift up — but failed
