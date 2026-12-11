@@ -167,24 +167,51 @@ export class AsciiAvatar {
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Mouth shimmer while the AI assistant is speaking. The lips sit at
-    // ~31% of the source image height (measured: darkest face band between
-    // eyes ~13% and chin), i.e. ASCII rows 30-33 of 102 — NOT 48-54%,
-    // which is the chest/collar.
-    if (this.isTalking && Math.random() < 0.6) {
+    // Talking mouth: a small lip-shaped region at the lips (~31% of the
+    // source height, rows 29-35 of 102). Instead of random per-frame
+    // flicker (reads as a twitch), cycle coherent mouth shapes — closed,
+    // slightly open, open — by clearing the mouth band and redrawing a
+    // glyph pattern per shape. Deterministic per frame, changes ~8/s.
+    if (this.isTalking) {
       this.ctx.globalCompositeOperation = 'source-over';
-      const mx0 = Math.round(cols * 0.43);
-      const mx1 = Math.round(cols * 0.57);
-      const my0 = Math.round(rows * 0.29);
-      const my1 = Math.round(rows * 0.335);
+
+      const mx0 = Math.round(cols * 0.42);
+      const mx1 = Math.round(cols * 0.58);
+      const my0 = Math.round(rows * 0.285);
+      const my1 = Math.round(rows * 0.35);
+      const phases = [
+        ['+~+~+', '+- -+', ' ~~~ '],   // closed / pursed
+        ['+-- -+', '~ o ~', ' ~~~ '],  // slightly open
+        ['~- -~', ' --- ', ' ~~+~~ '], // open
+        ['+~*~+', '~ ~ ~', ' --- ']    // mid / smiling
+      ];
+      // 8 shapes per second: steady, readable mouth movement
+      const phase = phases[Math.floor(Date.now() / 125) % phases.length];
+
+      // Erase the mouth band by redrawing the base buffer over it, then
+      // paint the shape glyphs bright. Source coords are in the base
+      // canvas' raw pixel space (device pixels, dpr-scaled); destination
+      // coords go through the main ctx CSS-pixel transform.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      const rw = (mx1 - mx0 + 5) * cw;
+      const rh = (my1 - my0 + 4) * this.fs;
+      const rx = (mx0 - 2) * cw;
+      const ry = (my0 - 2) * this.fs;
+      this.ctx.drawImage(
+        this.baseCanvas,
+        rx * dpr, ry * dpr, rw * dpr, rh * dpr,
+        rx, ry, rw, rh
+      );
+
       this.ctx.fillStyle = this.pal.css[this.pal.css.length - 1];
-      for (let my = my0; my <= my1; my++) {
-        for (let mx = mx0; mx <= mx1; mx++) {
-          if (Math.random() < 0.35) {
-            this.ctx.fillText(Math.random() < 0.25 ? 'o' : '~', mx * cw, my * this.fs);
-          }
+      phase.forEach((line, li) => {
+        const y = my0 + li + 1;
+        const startX = mx0 + Math.floor((mx1 - mx0 + 1 - line.length) / 2);
+        for (let ci = 0; ci < line.length; ci++) {
+          const ch = line[ci];
+          if (ch !== ' ') this.ctx.fillText(ch, (startX + ci) * cw, y * this.fs);
         }
-      }
+      });
     }
 
     this.ctx.restore();
