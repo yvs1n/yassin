@@ -252,6 +252,81 @@ export const KNOWLEDGE_BASE = [
       "I'm Yassin's AI assistant. Ask me anything about <strong>NaviCampus</strong>, <strong>Blackboarder</strong>, his <strong>TypeScript / Python / Rust stack</strong>, UOS background, or how to hire him."
     ],
     followups: ["What are your main projects?", "What programming languages do you know?", "How do I hire or contact you?"]
+  },
+  {
+    id: "off_hours",
+    topic: "Off the clock · easter eggs",
+    tags: [
+      "fun fact", "fun facts", "easter egg", "personal", "personally", "off clock",
+      "off hours", "about you", "know you", "random", "secret", "surprise"
+    ],
+    bubbles: [
+      "Ah, you found the off-the-clock files — verified facts they don't put on a CV.",
+      "Ask me about my <strong>fuel</strong>, my <strong>coding soundtrack</strong>, what I do <strong>off-screen</strong>, my <strong>favorite tools</strong>, or my <strong>dream teams</strong>. One at a time — they're called easter eggs for a reason."
+    ],
+    followups: ["What's your coding fuel?", "What do you listen to while coding?", "What do you do outside of code?"]
+  },
+  {
+    id: "fuel_and_music",
+    topic: "Fuel & soundtrack",
+    tags: [
+      "coffee", "latte", "iced spanish latte", "spanish latte", "espresso", "caffeine",
+      "drink", "drinks", "food", "snack", "fuel", "mood", "hot", "iced",
+      "music", "listen", "listening", "playlist", "song", "songs", "pop", "soundtrack",
+      "vibe", "while coding", "while working", "focus"
+    ],
+    phrases: ["what do you drink", "what do you listen to", "coding music", "coding soundtrack", "favorite drink", "favourite drink", "coffee order"],
+    bubbles: [
+      "Fuel of choice: an <strong>iced Spanish latte</strong> — hot when the mood swings that way. It has powered roughly 100% of my builds.",
+      "While working I put on whatever keeps the brain hooked — usually something with a bit of <strong>pop</strong>. Interest is the whole requirement."
+    ],
+    followups: ["Tell me a fun fact about you", "What's your favorite tool?", "What do you do outside of code?"]
+  },
+  {
+    id: "antigravity_love",
+    topic: "Favorite tool",
+    tags: [
+      "antigravity", "editor", "ide", "favorite tool", "favourite tool", "tool", "tools",
+      "setup", "environment", "dev setup", "what do you use", "cannot live without", "can't live without"
+    ],
+    phrases: ["favorite tool", "favourite tool", "what editor", "which ide", "what do you code in"],
+    bubbles: [
+      "My beloved <strong>Antigravity</strong>. I'm genuinely attached to it — so much that I built <strong>Antigravity Wrapped</strong> around it.",
+      "Ask me about it in the Projects section if you want the meta story: a tool wrapped by a project named after it."
+    ],
+    followups: ["Tell me about Antigravity Wrapped", "Tell me a fun fact about you", "What's your stack?"]
+  },
+  {
+    id: "off_screen",
+    topic: "Off-screen life",
+    tags: [
+      "hobby", "hobbies", "free time", "spare time", "off screen", "outside code", "outside coding",
+      "football", "soccer", "sports", "gym", "workout", "training", "fitness",
+      "rubiks cube", "rubik", "rubik's", "cube", "puzzle", "solve", "talent", "hidden talent"
+    ],
+    phrases: ["what do you do for fun", "outside of code", "outside coding", "your hobbies", "any hobbies", "do you play sports", "hidden talent"],
+    bubbles: [
+      "Off-screen it's <strong>football and sports in general</strong>, plus the <strong>gym</strong> — the two places where I don't touch a keyboard at all.",
+      "And the party trick that survives every gathering: I can solve a <strong>Rubik's cube</strong>."
+    ],
+    followups: ["Tell me a fun fact about you", "Where do you want to work someday?", "What are your main projects?"]
+  },
+  {
+    id: "dream_and_takes",
+    topic: "Dream teams & hot takes",
+    tags: [
+      "google", "apple", "dream", "dream job", "work at", "someday", "goal", "ambition",
+      "collab", "collaborate", "company", "big tech", "faang",
+      "opinion", "hot take", "take", "design", "designs", "personality", "philosophy", "believe",
+      "useless", "waste", "money", "lottery", "if money didn't exist", "million dollars"
+    ],
+    phrases: ["where do you want to work", "dream company", "dream job", "hot take", "any opinions", "design philosophy", "if money didn't exist", "what would you build"],
+    bubbles: [
+      "Dream seats to fill someday: <strong>Google or Apple</strong>.",
+      "One belief I hold strongly: <strong>designs reflect personalities, not companies</strong> — the best interfaces carry a person's fingerprint, not a brand guideline.",
+      "And if money didn't exist? I'd finally build all the <strong>useless things</strong> I've been wanting to build forever — gloriously wasting everything I have on them."
+    ],
+    followups: ["Tell me a fun fact about you", "How do I hire or contact you?", "What are your main projects?"]
   }
 ];
 
