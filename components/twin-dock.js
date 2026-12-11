@@ -299,7 +299,11 @@ export function initTwinDock({ avatar }) {
   // send button) plus a temporary placeholder swap, since the mic is
   // where the action was.
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const useNativeSpeech = !!SpeechRec && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+  // iPadOS 13+ masquerades as desktop Mac in the UA string, but has
+  // native SpeechRecognition — catch it via touch points on a "Mac".
+  const isIPad = /Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  const useNativeSpeech = !!SpeechRec && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || isIPad);
+  let nativeSpeechBroken = false; // set when native errors fatally; future taps use recording
   const canRecordVoice =
     !!micBtn &&
     !!navigator.mediaDevices &&
@@ -395,13 +399,27 @@ export function initTwinDock({ avatar }) {
         setListeningState(false, true);
         recognition = null;
         inputField.placeholder = defaultPlaceholder;
+        // Fatal codes: no point retrying native on this device — remember
+        // and route future taps straight to recording.
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+          nativeSpeechBroken = true;
+        }
         const reasons = {
           'not-allowed': 'mic permission blocked',
           'service-not-allowed': 'mic permission blocked',
           'audio-capture': 'no microphone found',
-          'network': 'speech service unreachable',
+          'network': 'speech service unreachable — switching to recorder',
           'no-speech': 'no speech heard'
         };
+        // Recoverable/transient errors (network, unknown): automatically
+        // fall back to recording + our own Whisper endpoint instead of
+        // dead-ending. The user just sees the voice session continue.
+        if ((code === 'network' || code === 'unknown') && canRecordVoice) {
+          nativeSpeechBroken = true;
+          showMicPop('Voice is taking a break — switching to recorder [native speech unavailable]');
+          startRecording();
+          return;
+        }
         showMicPop(`Voice is taking a break — try typing instead [${reasons[code] || 'voice error'}]`);
       });
       return rec;
@@ -520,8 +538,10 @@ export function initTwinDock({ avatar }) {
       setExpanded(true);
       inputField.value = '';
 
-      // MOBILE: native speech recognition
-      if (useNativeSpeech) {
+      // MOBILE: native speech recognition first (live transcription);
+      // if it already proved broken this session, go straight to
+      // recording + our own Whisper endpoint.
+      if (useNativeSpeech && !nativeSpeechBroken) {
         recognition = createRecognition();
         try {
           setListeningState(true);
@@ -531,12 +551,19 @@ export function initTwinDock({ avatar }) {
           clearSessionGuard();
           setListeningState(false);
           recognition = null;
-          showMicPop('Voice is taking a break — try typing instead [mic busy or blocked]');
+          nativeSpeechBroken = true;
+          showMicPop('Voice is taking a break — switching to recorder [mic busy or blocked]');
+          startRecording();
         }
         return;
       }
 
-      // DESKTOP: record + transcribe via our endpoint
+      startRecording();
+    };
+
+    const startRecording = async () => {
+      // DESKTOP + native-fallback: record + transcribe via our endpoint
+      if (isListening || twin.isProcessing) return;
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (err) {
@@ -588,10 +615,9 @@ export function initTwinDock({ avatar }) {
 
     const stopListening = () => {
       if (!isListening) return;
-      if (useNativeSpeech) {
-        if (recognition) {
-          try { recognition.stop(); } catch { setListeningState(false); }
-        }
+      if (recognition) {
+        // Native speech session active
+        try { recognition.stop(); } catch { setListeningState(false); }
       } else {
         finishRecording();
       }
