@@ -12,7 +12,7 @@
 - **Zero-Build ES Modules & Self-Hosted Motion:** Native HTML5, modular CSS (`base.css`, `hero.css`, `twin-dock.css`, `responsive.css`), self-hosted GSAP (`vendor/`), and ES6+ modules with zero external runtime CDNs.
 - **GPU WebGL 3D Neural Scene (`components/neural-canvas.js`):** Zero-dependency WebGL renderer with perspective + `lookAt` MVP matrix, 3-axis orbital rotation, exponential depth fog, pointer parallax, and orientation-aware motion sensor calibration (`enableGyro`).
 - **60 FPS ASCII Hologram (`components/ascii-avatar.js`):** Real-time Canvas 2D ASCII renderer (`ascii-processor.js`) with `source-atop` spotlight hover, rim-light shading, `IntersectionObserver` pause, and speech-synced shimmer during Digital Twin replies.
-- **Hybrid BM25 + Workers AI Digital Twin (`components/twin-agent.js`, `functions/api/twin.js`, `wrangler.toml`):** Slim expandable monochrome dock backed by client-side BM25 ranking with synonym expansion, phonetic/fuzzy matching, coreference resolution, multi-topic comparison across 14 structured documents (`data/twin-knowledge.js`), Web Speech API voice input, and `/api/twin` Cloudflare Workers AI escalation.
+- **Hybrid BM25 + Workers AI Digital Twin (`components/twin-agent.js`, `functions/api/twin.js`):** Slim expandable monochrome dock backed by client-side BM25 ranking with synonym expansion, phonetic/fuzzy matching, coreference resolution, multi-topic comparison across 14 structured documents (`data/twin-knowledge.js`), Web Speech API voice input, and `/api/twin` Cloudflare Workers AI escalation (`llama-3.1-8b-instruct-fast`).
 - **Synchronized Curtain Navigation (`components/portfolio-core.js`):** 4-panel GSAP `Observer` system with SVG stroke-draw transition curtains (`Plus Jakarta Sans` typography shared between side rail and curtains), clean URL routing without `#` hash clutter, per-panel scroll memory, swipe support, and keyboard navigation.
 - **Interactive Case Studies (`components/case-studies.js`):** Full modal architecture & metric breakdowns for flagship systems (**NaviCampus**, **Blackboarder**) and engineered platforms (**AgyDock**, **RustMySpotify**, **Antigravity Wrapped**, **AgyPet**, **Masrufi**, **QRTendance**, **Homeworker**).
 - **Perceptual Design System:** Pure obsidian canvas (`#050505`) paired with Ice Cobalt (`oklch(0.72 0.13 240)`), concentric radii, alpha hairlines, direction-aware project/timeline wipes, and safe-area responsive mobile layouts.
@@ -24,7 +24,6 @@
 
 ```text
 ├── index.html                   # Main Portfolio Document & JSON-LD @graph
-├── wrangler.toml                # Cloudflare Pages Config & Workers AI Binding (`AI`)
 ├── 404.html                     # Branded Custom 404 Page
 ├── _headers                     # Cloudflare Pages Cache, Security & Crawl Headers
 ├── llms.txt                     # Machine-Readable Dossier for AI Crawlers

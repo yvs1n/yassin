@@ -4,7 +4,7 @@
  * clear-chat control, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=43';
+import { TwinAgent } from './twin-agent.js?v=44';
 
 function escapeHtml(str) {
   return str

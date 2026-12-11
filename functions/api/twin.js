@@ -7,10 +7,29 @@
 
 import { KNOWLEDGE_BASE, TWIN_SYSTEM_PROMPT } from '../../data/twin-knowledge.js';
 
-const MODEL_ID = '@cf/meta/llama-3.1-8b-instruct';
+const MODELS = [
+  '@cf/meta/llama-3.1-8b-instruct-fast',
+  '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+];
 
 function stripHtml(html) {
   return String(html || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+function sanitizeTextToHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function extractText(result) {
+  if (!result) return '';
+  if (typeof result === 'string') return result.trim();
+  if (typeof result.response === 'string') return result.response.trim();
+  const choice = result.choices?.[0]?.message?.content;
+  if (typeof choice === 'string') return choice.trim();
+  return '';
 }
 
 function buildContextSlice(contextIds = []) {
@@ -28,7 +47,7 @@ function buildContextSlice(contextIds = []) {
 export async function onRequestPost({ request, env }) {
   if (!env || !env.AI) {
     return Response.json(
-      { enabled: false, mode: 'local-bm25' },
+      { enabled: false, mode: 'local-bm25', reason: 'no-binding' },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   }
@@ -53,42 +72,49 @@ export async function onRequestPost({ request, env }) {
     : [];
 
   const systemPrompt = TWIN_SYSTEM_PROMPT + buildContextSlice(body?.contextIds);
+  const messages = [
+    { role: 'system', content: systemPrompt },
+    ...history,
+    { role: 'user', content: question }
+  ];
 
-  try {
-    const result = await env.AI.run(MODEL_ID, {
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...history,
-        { role: 'user', content: question }
-      ],
-      max_tokens: 280,
-      temperature: 0.35
-    });
+  let lastReason = 'empty-response';
+  for (const modelId of MODELS) {
+    try {
+      const result = await env.AI.run(modelId, {
+        messages,
+        max_tokens: 280,
+        temperature: 0.35
+      });
 
-    const rawText = String(result?.response || '').trim();
-    if (!rawText) {
-      return Response.json({ enabled: false, mode: 'local-bm25' }, { status: 200 });
+      const rawText = extractText(result);
+      if (!rawText) {
+        lastReason = 'empty-response';
+        continue;
+      }
+
+      const bubbles = rawText
+        .split(/\n{2,}/)
+        .map((p) => sanitizeTextToHtml(p.trim()))
+        .filter(Boolean)
+        .slice(0, 4);
+
+      return Response.json(
+        {
+          enabled: true,
+          mode: 'workers-ai',
+          model: modelId,
+          bubbles: bubbles.length ? bubbles : [sanitizeTextToHtml(rawText)]
+        },
+        { status: 200, headers: { 'Cache-Control': 'no-store' } }
+      );
+    } catch {
+      lastReason = 'ai-error';
     }
-
-    const bubbles = rawText
-      .split(/\n{2,}/)
-      .map((p) => p.trim())
-      .filter(Boolean)
-      .slice(0, 4);
-
-    return Response.json(
-      {
-        enabled: true,
-        mode: 'workers-ai',
-        model: MODEL_ID,
-        bubbles: bubbles.length ? bubbles : [rawText]
-      },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } }
-    );
-  } catch {
-    return Response.json(
-      { enabled: false, mode: 'local-bm25' },
-      { status: 200, headers: { 'Cache-Control': 'no-store' } }
-    );
   }
+
+  return Response.json(
+    { enabled: false, mode: 'local-bm25', reason: lastReason },
+    { status: 200, headers: { 'Cache-Control': 'no-store' } }
+  );
 }
