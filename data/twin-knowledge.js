@@ -1,5 +1,5 @@
 ﻿/**
- * Yassin Ragab — Digital Twin Knowledge Base & Grounded Context
+ * Yassin Ragab — AI assistant knowledge base & grounded context
  * Structured semantic documents used by the client-side BM25/fuzzy engine
  * and as retrieved context for the optional Cloudflare Workers AI endpoint.
  */
@@ -16,14 +16,14 @@ export const DOSSIER = {
   linkedin: "https://linkedin.com/in/yassinr",
   stats: {
     reach: "500,000+ views",
-    tests: "724+ Vitest tests",
+    tests: "724 automated tests",
     mentored: "1,000+ students in Edexcel Physics & Statistics"
   }
 };
 
 export const QUESTION_POOLS = [
   [
-    "What is your flagship project?",
+    "What are your main projects?",
     "Compare NaviCampus and Blackboarder",
     "What programming languages do you know?",
     "How do I hire or contact you?"
@@ -37,7 +37,7 @@ export const QUESTION_POOLS = [
   [
     "What are your grades and honors?",
     "How does Blackboarder handle Arabic NLP?",
-    "Tell me about your engineering philosophy",
+    "How do you approach building things?",
     "What roles are you open to?"
   ]
 ];
@@ -45,7 +45,7 @@ export const QUESTION_POOLS = [
 export const KNOWLEDGE_BASE = [
   {
     id: "navicampus",
-    topic: "NaviCampus · Spatial Engine",
+    topic: "NaviCampus · campus routing",
     tags: [
       "navicampus", "campus", "navigation", "coolest route", "routing", "map",
       "desert heat", "heat", "step-free", "accessible", "accessibility",
@@ -53,16 +53,16 @@ export const KNOWLEDGE_BASE = [
       "skywalk", "sharjah", "uos", "multi-floor", "vector"
     ],
     bubbles: [
-      "<strong>NaviCampus</strong> is my flagship climate-aware spatial mapping and campus navigation platform.",
-      "I built its <strong>Coolest Route</strong> engine specifically for extreme UAE desert heat—routing paths through air-conditioned skywalks and shaded concourses instead of naive shortest distance.",
-      "It pairs that with a strict <strong>Step-Free</strong> accessibility mode and an in-browser vector topology compiler that computes multi-floor routing with zero server latency.",
-      "You can test it live at <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>navicampus.app</a> (<a href='https://navicampus.app/app' target='_blank' rel='noopener' class='tw-link'>open app</a>) or jump to the <a href='#projects' class='tw-link' data-nav-index='1'>Projects section</a>."
+      "<strong>NaviCampus</strong> is my campus navigation app for UOS. You pick a start and a destination and it gives you three routes: shortest, coolest, and step-free.",
+      "The <strong>Coolest Route</strong> engine is built for UAE heat—it weighs air-conditioned skywalks and shaded concourses, not just distance.",
+      "It also has a strict <strong>step-free</strong> mode and compiles floor plans into a graph in your browser, so multi-floor routing is instant with no server round-trip.",
+      "You can try it at <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>navicampus.app</a> (<a href='https://navicampus.app/app' target='_blank' rel='noopener' class='tw-link'>open app</a>) or jump to the <a href='#projects' class='tw-link' data-nav-index='1'>Projects section</a>."
     ],
     followups: ["Compare NaviCampus and Blackboarder", "What tech stack powers NaviCampus?", "How does Blackboarder handle Arabic NLP?"]
   },
   {
     id: "blackboarder",
-    topic: "Blackboarder · NLP & Crypto",
+    topic: "Blackboarder · deadlines & GPA",
     tags: [
       "blackboarder", "blackboard", "extension", "chrome", "mv3", "manifest",
       "lms", "arabic", "bilingual", "nlp", "gpa", "gradebook", "vitest",
@@ -70,22 +70,22 @@ export const KNOWLEDGE_BASE = [
       "7 universities", "pwa"
     ],
     bubbles: [
-      "<strong>Blackboarder</strong> is my bilingual Arabic/English academic sidekick for Blackboard Learn Ultra used across 7 UAE universities.",
-      "It runs a custom local NLP parser that extracts buried exam deadlines and room changes from messy English and Arabic announcements (even phrases like <em>الأحد بعد القادم</em>).",
-      "It also computes weighted cumulative GPA projections on the UOS 4.0 scale, syncs end-to-end encrypted (AES-256-GCM) across devices with a private 10-character key, and is verified by <strong>724+ automated Vitest tests</strong>.",
+      "<strong>Blackboarder</strong> is a Chrome extension for Blackboard Learn Ultra, used across 7 UAE universities.",
+      "It runs a local parser that pulls exam deadlines and room changes out of messy English and Arabic announcements (even phrases like <em>الأحد بعد القادم</em>).",
+      "It also projects your weighted UOS GPA, syncs between devices with end-to-end AES-256-GCM encryption and a private 10-character key, and is covered by <strong>724 automated tests</strong>.",
       "Available on the <a href='https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb' target='_blank' rel='noopener' class='tw-link'>Chrome Web Store</a>, <a href='https://blackboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>blackboarder.pages.dev</a>, and <a href='https://github.com/yvs1n/blackboarder-extension' target='_blank' rel='noopener' class='tw-link'>GitHub</a>."
     ],
     followups: ["Compare NaviCampus and Blackboarder", "Tell me about your AI & NLP work", "What is your testing philosophy?"]
   },
   {
     id: "flagship",
-    topic: "Flagship Systems",
+    topic: "Main projects",
     tags: ["flagship", "proudest", "highlight"],
     phrases: ["favorite project", "proudest project", "best project", "flagship project", "top project"],
     bubbles: [
-      "My two flagship production systems are <strong>NaviCampus</strong> and <strong>Blackboarder</strong>—both built to remove real campus friction rather than serve as toy demos.",
-      "<strong>NaviCampus</strong> tackles spatial graph compilation and climate-aware indoor/outdoor routing under 45°C heat.",
-      "<strong>Blackboarder</strong> combines bilingual Arabic/English NLP, zero-knowledge AES-256-GCM sync, a UOS GPA engine, and 724+ Vitest tests across Chrome MV3 and a companion PWA."
+      "My two main projects are <strong>NaviCampus</strong> and <strong>Blackboarder</strong>—both built to remove real campus friction, not as demos.",
+      "<strong>NaviCampus</strong> solves the walk: a browser routing engine that maps multi-floor campus paths and weighs shade and AC, because 45°C is a real constraint here.",
+      "<strong>Blackboarder</strong> solves the admin: Arabic/English deadline parsing, a UOS GPA engine, encrypted sync, and 724 automated tests across the Chrome extension and its companion PWA."
     ],
     followups: ["How does NaviCampus Coolest Route work?", "How does Blackboarder handle Arabic NLP?", "Tell me about your desktop & Rust apps"]
   },
@@ -99,7 +99,7 @@ export const KNOWLEDGE_BASE = [
     ],
     bubbles: [
       "Beyond my university platforms, I ship developer utilities and web tools across several stacks—including <strong>RustMySpotify</strong> (<a href='https://rustmyspotify.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>rustmyspotify.yassinr.me</a>, built with Rust) and <strong>AgyDock</strong> (<a href='https://github.com/yvs1n/agydock' target='_blank' rel='noopener' class='tw-link'>GitHub</a>, Win32 &amp; offline speech).",
-      "Other live tools in the ecosystem include <strong>Antigravity Wrapped</strong> (<a href='https://agywrapped.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>agywrapped.yassinr.me</a>), <strong>AgyPet</strong> (<a href='https://agypet.pages.dev/' target='_blank' rel='noopener' class='tw-link'>agypet.pages.dev</a>), <strong>Masrufi</strong> (<a href='https://masrufi.pages.dev/' target='_blank' rel='noopener' class='tw-link'>masrufi.pages.dev</a>), <strong>QRTendance</strong> (<a href='https://qrtendance-app.web.app/' target='_blank' rel='noopener' class='tw-link'>qrtendance-app.web.app</a>), and <strong>Homeworker</strong> (<a href='https://homeworker-five.vercel.app/' target='_blank' rel='noopener' class='tw-link'>homeworker-five.vercel.app</a>)."
+      "Other live projects include <strong>Antigravity Wrapped</strong> (<a href='https://agywrapped.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>agywrapped.yassinr.me</a>), <strong>AgyPet</strong> (<a href='https://agypet.pages.dev/' target='_blank' rel='noopener' class='tw-link'>agypet.pages.dev</a>), <strong>Masrufi</strong> (<a href='https://masrufi.pages.dev/' target='_blank' rel='noopener' class='tw-link'>masrufi.pages.dev</a>), <strong>QRTendance</strong> (<a href='https://qrtendance-app.web.app/' target='_blank' rel='noopener' class='tw-link'>qrtendance-app.web.app</a>), and <strong>Homeworker</strong> (<a href='https://homeworker-five.vercel.app/' target='_blank' rel='noopener' class='tw-link'>homeworker-five.vercel.app</a>)."
     ],
     followups: ["What programming languages do you know?", "Which live projects can I test right now?", "How do I hire or contact you?"]
   },
@@ -115,7 +115,7 @@ export const KNOWLEDGE_BASE = [
     bubbles: [
       "<strong>Languages & Core Web:</strong> TypeScript, JavaScript (ES6+), Python, Rust (tooling via RustMySpotify), Chrome Extensions (Manifest V3), WebSockets, and REST APIs.",
       "<strong>AI, Spatial & Cloud:</strong> Local/Hybrid NLP pipelines, Gemini API, Cloudflare Pages & Workers, Firebase (Firestore, Storage, RTDB), Leaflet, Canvas 2D, and WebCrypto (AES-256-GCM).",
-      "<strong>Testing & Craft:</strong> Vitest (724+ tests on Blackboarder), Vite, GSAP, Service Workers / PWAs, Premiere Pro, and Photoshop."
+      "<strong>Testing & Craft:</strong> Vitest (724 automated tests on Blackboarder), Vite, GSAP, Service Workers / PWAs, Premiere Pro, and Photoshop."
     ],
     followups: ["How do you approach AI engineering?", "What is your testing discipline?", "Tell me about NaviCampus"]
   },
@@ -129,11 +129,11 @@ export const KNOWLEDGE_BASE = [
       "rag", "bm25"
     ],
     bubbles: [
-      "I focus on <strong>practical, hybrid AI</strong>—putting deterministic local parsers and fast client inference first, then reaching for cloud LLMs where they add real leverage.",
-      "In <strong>Blackboarder</strong>, I engineered a zero-dependency bilingual Arabic/English NLP extractor for campus announcements so deadline detection works instantaneously in-browser.",
-      "In institution strategy, I ran Generative AI photo restoration workflows for 100+ graduating seniors, and I integrate Gemini API and retrieval pipelines (like this Digital Twin) with strict factual grounding."
+      "I start with the simplest thing that works: local parsers and fast in-browser inference first, then cloud LLMs where they actually help.",
+      "In <strong>Blackboarder</strong>, I wrote a bilingual Arabic/English parser that pulls deadlines out of campus announcements in the browser.",
+      "In school strategy work, I ran generative-AI photo restoration for 100+ graduating seniors, and I use the Gemini API and retrieval pipelines (like this site's assistant) with strict grounding to real facts."
     ],
-    followups: ["How does this Digital Twin work?", "Tell me about Blackboarder", "What roles are you open to?"]
+    followups: ["How does this AI work?", "Tell me about Blackboarder", "What roles are you open to?"]
   },
   {
     id: "education_honors",
@@ -161,11 +161,11 @@ export const KNOWLEDGE_BASE = [
       "leadership", "career", "work history"
     ],
     bubbles: [
-      "<strong>Academic Teaching Assistant (Sep 2025 – Nov 2026):</strong> Promoted across IGCSE Physics, AS-Level Physics, and A-Level Statistics 1 with Pearson Edexcel—mentoring <strong>1,000+ students</strong> and moderating live problem-solving Q&amp;As.",
+      "<strong>Academic Teaching Assistant (Sep 2025 – Nov 2026):</strong> Taught IGCSE and AS-Level Physics and A-Level Statistics 1 with Pearson Edexcel—mentoring <strong>1,000+ students</strong> and running live problem-solving Q&amp;As.",
       "<strong>Student &amp; Digital Leadership at GEMS RAK:</strong> Served as elected Head Boy (Dec 2025 – Jan 2026) and Deputy Head Boy (2025–2026), after Senior Prefect and Ruby House Captain.",
-      "As Head of Digital Strategy (2022 – Jul 2026), I scaled institutional reach to <strong>500,000+ views</strong>, 20k+ profile visits, and automated workflows."
+      "As Head of Digital Strategy (2022 – Jul 2026), I ran the school's social media accounts, growing them to <strong>500,000+ views</strong> and 20k+ profile visits, and automated recurring workflows."
     ],
-    followups: ["What are your grades and honors?", "Tell me about your flagship project", "How do I contact you?"]
+    followups: ["What are your grades and honors?", "Tell me about your main projects", "How do I contact you?"]
   },
   {
     id: "web_platforms",
@@ -176,25 +176,25 @@ export const KNOWLEDGE_BASE = [
       "side project", "2023", "2024", "space", "settlement", "sustainability"
     ],
     bubbles: [
-      "Earlier shipped web systems include <strong>Elementa</strong> (<a href='https://elementaa.vercel.app/' target='_blank' rel='noopener' class='tw-link'>live</a> · science education platform), <strong>BC101</strong> (<a href='https://bc101.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a> · web platform for British Council), and <strong>Spy Game</strong> (<a href='https://spy-game-0pla.onrender.com/' target='_blank' rel='noopener' class='tw-link'>live</a> · multiplayer social deduction).",
-      "<strong>TranZ</strong> (<a href='https://tranz.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a>) earned finalist honors at CodeX UAE, while <strong>SSFIM</strong> (<a href='https://ssfim.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a>) and <strong>FundFair</strong> (<a href='https://fundfair.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a>) showcase space-settlement and financial modeling systems."
+      "Earlier projects include <strong>Elementa</strong> (<a href='https://elementaa.vercel.app/' target='_blank' rel='noopener' class='tw-link'>live</a> · science lessons with progress tracking), <strong>BC101</strong> (<a href='https://bc101.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a> · British curriculum study notes and practice), and <strong>Spy Game</strong> (<a href='https://spy-game-0pla.onrender.com/' target='_blank' rel='noopener' class='tw-link'>live</a> · real-time multiplayer party game).",
+      "<strong>TranZ</strong> (<a href='https://tranz.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a>) was a CodeX UAE finalist, while <strong>SSFIM</strong> (<a href='https://ssfim.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a>) is a space-settlement proposal and <strong>FundFair</strong> (<a href='https://fundfair.pages.dev/' target='_blank' rel='noopener' class='tw-link'>live</a>) is a financial planning tool."
     ],
     followups: ["Tell me about NaviCampus", "Which live projects can I test right now?", "What is your tech stack?"]
   },
   {
     id: "philosophy",
-    topic: "First-Principles Philosophy",
+    topic: "How I build",
     tags: [
       "philosophy", "second brain", "mindset", "approach", "drive", "why",
       "vision", "mission", "first principles", "architecture", "craft", "bloat",
       "testing", "discipline", "quality"
     ],
     bubbles: [
-      "Core rule: <em>I don't just write code. I build second brains.</em>",
-      "I design from first principles—breaking messy human workflows into clean data graphs and fast client-side execution before reaching for heavy infrastructure or bloat.",
-      "Reliability isn't an afterthought: Blackboarder carries 724+ Vitest tests, AES-256-GCM stays zero-knowledge on the client, and every system is built to be testable live in seconds."
+      "I build software I wish existed on campus and on my own machine.",
+      "Most of what I make starts with a small annoyance—a deadline buried in an announcement, a walk across 45°C concrete, a 300 MB app doing a 3 MB job. I strip it down and ship something fast.",
+      "Reliability isn't an afterthought: Blackboarder carries 724 tests, encryption stays on the client, and every system can be tested live in seconds."
     ],
-    followups: ["Compare NaviCampus and Blackboarder", "What is your tech stack?", "How does this Digital Twin work?"]
+    followups: ["Compare NaviCampus and Blackboarder", "What is your tech stack?", "How does this AI work?"]
   },
   {
     id: "live_projects",
@@ -204,9 +204,9 @@ export const KNOWLEDGE_BASE = [
       "test", "website", "explore", "projects"
     ],
     bubbles: [
-      "Every flagship and companion system is live right now:",
-      "1. <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>NaviCampus</a> — Climate-aware &amp; step-free campus routing<br>2. <a href='https://blackboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Blackboarder</a> — Bilingual LMS extension &amp; PWA<br>3. <a href='https://rustmyspotify.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>RustMySpotify</a> · <a href='https://agywrapped.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>Antigravity Wrapped</a> · <a href='https://agypet.pages.dev/' target='_blank' rel='noopener' class='tw-link'>AgyPet</a>",
-      "4. <a href='https://elementaa.vercel.app/' target='_blank' rel='noopener' class='tw-link'>Elementa</a> · <a href='https://bc101.pages.dev/' target='_blank' rel='noopener' class='tw-link'>BC101</a> · <a href='https://masrufi.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Masrufi</a> · <a href='https://tranz.pages.dev/' target='_blank' rel='noopener' class='tw-link'>TranZ</a> — jump into the <a href='#projects' class='tw-link' data-nav-index='1'>Projects section</a> for specs."
+      "Every project is live right now:",
+      "1. <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>NaviCampus</a> — shortest, coolest, and step-free campus routes<br>2. <a href='https://blackboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Blackboarder</a> — Arabic/English deadline and GPA extension<br>3. <a href='https://rustmyspotify.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>RustMySpotify</a> · <a href='https://agywrapped.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>Antigravity Wrapped</a> · <a href='https://agypet.pages.dev/' target='_blank' rel='noopener' class='tw-link'>AgyPet</a>",
+      "4. <a href='https://elementaa.vercel.app/' target='_blank' rel='noopener' class='tw-link'>Elementa</a> · <a href='https://bc101.pages.dev/' target='_blank' rel='noopener' class='tw-link'>BC101</a> · <a href='https://masrufi.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Masrufi</a> · <a href='https://tranz.pages.dev/' target='_blank' rel='noopener' class='tw-link'>TranZ</a> — jump into the <a href='#projects' class='tw-link' data-nav-index='1'>Projects section</a> for details."
     ],
     followups: ["How does NaviCampus Coolest Route work?", "Tell me about your desktop & Rust apps", "How do I hire or contact you?"]
   },
@@ -219,24 +219,24 @@ export const KNOWLEDGE_BASE = [
       "pdf", "available", "availability", "uae", "sharjah", "remote", "github"
     ],
     bubbles: [
-      "I'm actively open to <strong>Software Engineering internships</strong>, <strong>AI Systems Engineering roles</strong>, and high-impact technical collaborations (UAE or remote).",
-      "Download my full <a href='cv.pdf' target='_blank' rel='noopener' class='tw-link'>Curriculum Vitae (PDF)</a> or inspect code directly at <a href='https://github.com/yvs1n' target='_blank' rel='noopener' class='tw-link'>github.com/yvs1n</a>.",
-      "Fastest direct contact: <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a> · <a href='mailto:yassin@navicampus.app' class='tw-link'>yassin@navicampus.app</a> · <a href='https://linkedin.com/in/yassinr' target='_blank' rel='noopener' class='tw-link'>LinkedIn</a> — or open the terminal contact modal in the footer."
+      "I'm open to <strong>software engineering internships</strong>, <strong>AI roles</strong>, and technical collaborations (UAE or remote).",
+      "Download my <a href='cv.pdf' target='_blank' rel='noopener' class='tw-link'>CV (PDF)</a> or see code at <a href='https://github.com/yvs1n' target='_blank' rel='noopener' class='tw-link'>github.com/yvs1n</a>.",
+      "Fastest direct contact: <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a> · <a href='mailto:yassin@navicampus.app' class='tw-link'>yassin@navicampus.app</a> · <a href='https://linkedin.com/in/yassinr' target='_blank' rel='noopener' class='tw-link'>LinkedIn</a> — or open the contact form in the footer."
     ],
-    followups: ["What is your flagship project?", "What programming languages do you know?", "What are your grades and honors?"]
+    followups: ["What are your main projects?", "What programming languages do you know?", "What are your grades and honors?"]
   },
   {
     id: "twin_architecture",
-    topic: "Digital Twin Architecture",
+    topic: "About this AI",
     tags: [
       "how do you work", "digital twin", "are you ai", "bot", "what are you",
       "twin", "engine", "bm25", "rag", "search", "keyword", "real ai", "fake",
       "how does this work", "avatar", "hologram", "ascii"
     ],
     bubbles: [
-      "Good question—I run on a <strong>hybrid retrieval &amp; response architecture</strong> built specifically for zero-latency reliability.",
-      "In the browser, my engine runs BM25 TF-IDF scoring, stem normalization, Damerau-Levenshtein typo rescue, multi-turn context carry-over, and multi-topic composition over Yassin's verified dossier and project archive.",
-      "When deployed with a Cloudflare Workers AI binding on <code>/api/twin</code>, it upgrades seamlessly to grounded LLM streaming while driving the Canvas 2D ASCII hologram's mouth shimmer in sync."
+      "I'm a small assistant built into this site. I match your question against Yassin's verified notes using BM25 scoring—the same retrieval idea search engines use, running entirely in your browser.",
+      "That covers typo correction, word stemming, follow-ups like 'and the stack?', and comparisons between projects. Nothing you type leaves the page.",
+      "When the Workers AI binding is enabled, I upgrade to a grounded model that streams the answer while the ASCII face animates along."
     ],
     followups: ["Compare NaviCampus and Blackboarder", "What programming languages do you know?", "How do I hire or contact you?"]
   },
@@ -249,9 +249,9 @@ export const KNOWLEDGE_BASE = [
     ],
     bubbles: [
       "Hey — glad you're here.",
-      "I'm Yassin's Digital Twin. Ask me anything about <strong>NaviCampus</strong>, <strong>Blackboarder</strong>, his <strong>TypeScript / Python / Rust stack</strong>, UOS background, or how to hire him."
+      "I'm Yassin's AI assistant. Ask me anything about <strong>NaviCampus</strong>, <strong>Blackboarder</strong>, his <strong>TypeScript / Python / Rust stack</strong>, UOS background, or how to hire him."
     ],
-    followups: ["What is your flagship project?", "What programming languages do you know?", "How do I hire or contact you?"]
+    followups: ["What are your main projects?", "What programming languages do you know?", "How do I hire or contact you?"]
   }
 ];
 
@@ -268,16 +268,16 @@ export const GENERAL_FALLBACK = {
   ]
 };
 
-export const TWIN_SYSTEM_PROMPT = `You are Yassin Mohamed Ragab's Digital Twin on yassinr.me.
-Answer in first person ("I") or concise third-person clarity matching a sharp, high-craft systems builder.
+export const TWIN_SYSTEM_PROMPT = `You are Yassin Mohamed Ragab's AI assistant on yassinr.me.
+Answer in first person ("I") or concise third-person clarity, in the voice of a direct, practical builder.
 Only state facts present in the retrieved dossier context below—never invent employers, metrics, dates, or URLs.
 Keep replies under 120 words, split naturally into 2-3 tight paragraphs.
 
 Core Facts:
-- Name: Yassin Mohamed Ragab (@yvs1n), B.Sc. Computer Engineering freshman at University of Sharjah (2026–2030, College of Computing & Informatics).
+- Name: Yassin Mohamed Ragab (@yvs1n), B.Sc. Computer Engineering first-year student at University of Sharjah (2026–2030, College of Computing & Informatics).
 - Schooling & Honors: GEMS Westminster School RAK (Head Boy Dec 2025–Jan 2026, Deputy Head Boy 2025–2026). A* A-Level Maths, 4 A*s & 4 As IGCSE, IELTS 7.5. Delivered Arabic address at First International Forum for Arabic Students (2025).
 - Teaching & Strategy: Pearson Edexcel Teaching Assistant (1,000+ students mentored in Physics & Statistics 1); GEMS RAK Head of Digital Strategy (500,000+ views, GenAI photo restoration for 100+ seniors).
-- Flagships: NaviCampus (navicampus.app — climate-aware Coolest Route, Step-Free accessibility, in-browser vector topology compiler) & Blackboarder (blackboarder.pages.dev — Arabic/English LMS NLP extension across 7 UAE universities, UOS 4.0 GPA engine, AES-256-GCM sync, 724+ Vitest tests).
-- Other Live Systems: AgyDock, RustMySpotify (rustmyspotify.yassinr.me), Antigravity Wrapped (agywrapped.yassinr.me), AgyPet (agypet.pages.dev), Masrufi (masrufi.pages.dev), QRTendance (qrtendance-app.web.app), Elementa, BC101, Homeworker, Spy Game, TranZ (CodeX UAE finalist), FundFair, SSFIM.
+- Main projects: NaviCampus (navicampus.app — shortest, coolest, and step-free campus routes with pathfinding in the browser) & Blackboarder (blackboarder.pages.dev — Arabic/English Blackboard Learn extension across 7 UAE universities, UOS GPA tracking, AES-256-GCM sync, 724 automated tests).
+- Other projects: AgyDock, RustMySpotify (rustmyspotify.yassinr.me), Antigravity Wrapped (agywrapped.yassinr.me), AgyPet (agypet.pages.dev), Masrufi (masrufi.pages.dev), QRTendance (qrtendance-app.web.app), Elementa, BC101, Homeworker, Spy Game, TranZ (CodeX UAE finalist), FundFair, SSFIM.
 - Stack: TypeScript, JS (ES6+), Python, Rust, Chrome MV3, WebSockets, REST, Local/Hybrid NLP, Gemini API, Cloudflare Workers/Pages, Firebase, Leaflet, Canvas 2D, Vitest, Vite, GSAP.
 - Contact: yassinraggab@gmail.com, yassin@navicampus.app, linkedin.com/in/yassinr, github.com/yvs1n, cv.pdf.`;

@@ -1,6 +1,6 @@
 /**
  * Yassin Ragab — Portfolio Entry Point
- * Wires the Neural Canvas, Hero Layout, ASCII Hologram Avatar, and Digital Twin Dock.
+ * Wires the Neural Canvas, Hero Layout, ASCII Hologram Avatar, and Ask-my-AI chat dock.
  */
 
 import { AsciiAvatar } from './components/ascii-avatar.js?v=28';

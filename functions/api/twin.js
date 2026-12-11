@@ -1,6 +1,6 @@
 /**
  * Cloudflare Pages Function: /api/twin
- * Optional Workers AI endpoint for Yassin Ragab's Digital Twin.
+ * Optional Workers AI endpoint for the portfolio AI assistant.
  * Returns { enabled: false } cleanly with HTTP 200 when no AI binding is configured,
  * so the client BM25/composition engine takes over with zero console errors.
  */
