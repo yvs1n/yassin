@@ -247,4 +247,4 @@ Playwright Python suite used throughout development (expects a local server on t
 
 ---
 
-*Last updated: the "mic finally fixed + mouth parked" push. Author of this revision: OpenCode session for Yassin.*
+*Last updated: the "mic finally fixed + mouth parked" push.*
