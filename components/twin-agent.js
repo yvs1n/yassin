@@ -361,7 +361,7 @@ export class TwinAgent {
     if (isLocalHost || this.remoteAvailable === false) return null;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 2400);
+    const timer = setTimeout(() => controller.abort(), 5500);
 
     try {
       const res = await fetch('/api/twin', {
