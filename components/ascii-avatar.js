@@ -167,18 +167,21 @@ export class AsciiAvatar {
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Subtle mouth shimmer while the AI assistant is speaking
-    if (this.isTalking && Math.random() < 0.45) {
+    // Mouth shimmer while the AI assistant is speaking. The lips sit at
+    // ~31% of the source image height (measured: darkest face band between
+    // eyes ~13% and chin), i.e. ASCII rows 30-33 of 102 — NOT 48-54%,
+    // which is the chest/collar.
+    if (this.isTalking && Math.random() < 0.6) {
       this.ctx.globalCompositeOperation = 'source-over';
-      const mx0 = Math.round(cols * 0.44);
-      const mx1 = Math.round(cols * 0.56);
-      const my0 = Math.round(rows * 0.48);
-      const my1 = Math.round(rows * 0.54);
+      const mx0 = Math.round(cols * 0.43);
+      const mx1 = Math.round(cols * 0.57);
+      const my0 = Math.round(rows * 0.29);
+      const my1 = Math.round(rows * 0.335);
       this.ctx.fillStyle = this.pal.css[this.pal.css.length - 1];
       for (let my = my0; my <= my1; my++) {
         for (let mx = mx0; mx <= mx1; mx++) {
-          if (Math.random() < 0.3) {
-            this.ctx.fillText('~', mx * cw, my * this.fs);
+          if (Math.random() < 0.35) {
+            this.ctx.fillText(Math.random() < 0.25 ? 'o' : '~', mx * cw, my * this.fs);
           }
         }
       }
