@@ -26,6 +26,16 @@ const rateMap = new Map();
 const RATE_LIMIT = 10;
 const RATE_WINDOW_MS = 60_000;
 
+// Global estimated neuron spend for the chat AI (per UTC day).
+// ~4 tokens/word ≈ 1 neuron per ~3 input tokens; max_tokens 280 ≈ ~280
+// output units. Conservative estimate per successful run: ~120 neurons
+// (system+context+question+answer). Tunable via TWIN_CHAT_NEURONS_PER_CALL.
+let chatBudget = { day: '', spent: 0 };
+
+function utcDay() {
+  return new Date().toISOString().slice(0, 10);
+}
+
 function isRateLimited(ip) {
   const now = Date.now();
   const entry = rateMap.get(ip);
@@ -126,6 +136,23 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
+  // Global daily NEURON BUDGET for the chat (default: chat's half of the
+  // free 10k allocation = 5,000/day, account-wide). Cloudflare does not
+  // expose real-time neuron counters inside Workers, so spend is
+  // ESTIMATED from tokens sent/returned and tracked per UTC day in
+  // isolate memory. When the budget is spent, the endpoint returns
+  // {enabled:false} and the client silently uses the local BM25 engine —
+  // visitors see no error, the chat just runs free.
+  const chatDailyNeurons = Number(env.TWIN_CHAT_DAILY_NEURONS || 5000);
+  const today = utcDay();
+  if (chatBudget.day !== today) chatBudget = { day: today, spent: 0 };
+  if (chatBudget.spent >= chatDailyNeurons) {
+    return Response.json(
+      { enabled: false, mode: 'local-bm25', reason: 'daily-budget' },
+      { status: 200, headers: { 'Cache-Control': 'no-store' } }
+    );
+  }
+
   // Guard rail: per-IP rate limit, before touching the AI binding
   const ip =
     request.headers.get('cf-connecting-ip') ||
@@ -174,6 +201,7 @@ export async function onRequestPost({ request, env }) {
   ];
 
   let lastReason = 'empty-response';
+  const neuronsPerCall = Number(env.TWIN_CHAT_NEURONS_PER_CALL || 120);
   for (const modelId of MODELS) {
     try {
       const result = await env.AI.run(modelId, {
@@ -187,6 +215,11 @@ export async function onRequestPost({ request, env }) {
         lastReason = 'empty-response';
         continue;
       }
+
+      // Charge the estimated spend only on runs that produced text —
+      // failed/empty runs don't count against the visitor-facing budget
+      // (the account-level free hard stop still backstops everything).
+      chatBudget.spent += neuronsPerCall;
 
       // Output filter: if the reply looks like a prompt leak or identity
       // break, discard it and fall through to the local answer instead.
