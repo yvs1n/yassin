@@ -31,7 +31,6 @@ export function initTwinDock({ avatar }) {
   let isExpanded = false;
   let voiceReplyPending = false;
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
   let isListening = false;
   let statusNoticeTimer = null;
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
@@ -72,13 +71,12 @@ export function initTwinDock({ avatar }) {
   }
 
   function stopListeningIfActive() {
-    if (recognition && isListening) {
-      isListening = false;
-      try { recognition.abort(); } catch { /* ignore */ }
-      if (micBtn) {
-        micBtn.classList.remove('is-listening');
-        micBtn.setAttribute('aria-pressed', 'false');
-      }
+    // `recognition` lives in the mic-block scope below; when voice is
+    // active we simulate a mic-button press so the active session's
+    // stop path runs (clearing state and the session guard together).
+    if (isListening && micBtn) {
+      micBtn.click();
+      return;
     }
   }
 
@@ -295,13 +293,10 @@ export function initTwinDock({ avatar }) {
   // Web Speech API voice toggle with clear error diagnostics
   if (micBtn && SpeechRec) {
     micBtn.hidden = false;
-    recognition = new SpeechRec();
-    recognition.lang = 'en-US';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
 
     let hadRecError = false;
+    let recognition = null;
+    let sessionGuard = null; // watchdog timer for the current session
     const setListeningState = (active, keepPlaceholder = false) => {
       isListening = active;
       micBtn.classList.toggle('is-listening', active);
@@ -327,6 +322,85 @@ export function initTwinDock({ avatar }) {
     const speechNeedsHttps =
       window.location.protocol === 'http:' &&
       ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+
+    // A FRESH SpeechRecognition instance per session. Mobile Chrome
+    // (and some desktop builds) turn a reused instance into a zombie
+    // after its first session: start() succeeds, no events ever fire,
+    // and the UI hangs on "Listening...". Recreating the object each
+    // time avoids that entirely.
+    const createRecognition = () => {
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.addEventListener('result', (ev) => {
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        inputField.value = transcript.trim();
+      });
+      rec.addEventListener('end', () => {
+        clearSessionGuard();
+        const spoken = inputField.value.trim();
+        setListeningState(false);
+        recognition = null;
+        if (spoken && !twin.isProcessing) {
+          voiceReplyPending = true;
+          inputField.value = '';
+          twin.ask(spoken);
+        }
+      });
+      rec.addEventListener('error', (ev) => {
+        clearSessionGuard();
+        const code = ev?.error || 'unknown';
+        hadRecError = true;
+        setListeningState(false, true);
+        recognition = null;
+        // The failure message travels via the send-button toast, so the
+        // input placeholder must always return to the normal prompt —
+        // never leave "Listening..." stuck in the bar.
+        inputField.placeholder = defaultPlaceholder;
+        if (code === 'not-allowed' || code === 'service-not-allowed') {
+          showSendPop('Speech blocked by browser/mic permission — type instead');
+        } else if (code === 'audio-capture') {
+          showSendPop('No microphone detected on this device');
+        } else if (code === 'network') {
+          showSendPop('Speech service unreachable — check connection or type instead');
+        } else if (code === 'no-speech') {
+          showSendPop('No speech heard — tap mic and try again');
+        } else {
+          showSendPop('Voice input failed — tap mic and try again');
+        }
+      });
+      return rec;
+    };
+
+    // Watchdog: mobile browsers occasionally never fire end/error after
+    // start() (audio focus loss, app switch). If no event arrives within
+    // 12s of starting, end the session ourselves so the UI recovers.
+    const clearSessionGuard = () => {
+      if (sessionGuard) {
+        clearTimeout(sessionGuard);
+        sessionGuard = null;
+      }
+    };
+    const armSessionGuard = (rec) => {
+      clearSessionGuard();
+      sessionGuard = setTimeout(() => {
+        try { rec.stop(); } catch { /* ignore */ }
+        // If stop() also never fires, hard-reset the UI
+        setTimeout(() => {
+          if (isListening) {
+            setListeningState(false, true);
+            inputField.placeholder = defaultPlaceholder;
+            recognition = null;
+            showSendPop('Voice timed out — tap mic and try again');
+          }
+        }, 600);
+      }, 12000);
+    };
 
     const startListening = async () => {
       if (isListening || twin.isProcessing) return;
@@ -383,56 +457,23 @@ export function initTwinDock({ avatar }) {
         }
         return;
       }
+      recognition = createRecognition();
       try {
         setListeningState(true);
         recognition.start();
+        armSessionGuard(recognition);
       } catch {
+        clearSessionGuard();
         setListeningState(false);
+        recognition = null;
         showSendPop('Unable to start mic — check browser permissions');
       }
     };
 
     const stopListening = () => {
-      if (!isListening) return;
+      if (!isListening || !recognition) return;
       try { recognition.stop(); } catch { setListeningState(false); }
     };
-
-    recognition.addEventListener('result', (ev) => {
-      let transcript = '';
-      for (let i = 0; i < ev.results.length; i++) {
-        transcript += ev.results[i][0].transcript;
-      }
-      inputField.value = transcript.trim();
-    });
-
-    recognition.addEventListener('end', () => {
-      const spoken = inputField.value.trim();
-      setListeningState(false);
-      if (spoken && !twin.isProcessing) {
-        voiceReplyPending = true;
-        inputField.value = '';
-        twin.ask(spoken);
-      }
-    });
-
-    recognition.addEventListener('error', (ev) => {
-      const code = ev?.error || 'unknown';
-      hadRecError = true;
-      setListeningState(false, true);
-      // The failure message travels via the send-button toast, so the
-      // input placeholder must always return to the normal prompt —
-      // never leave "Listening..." stuck in the bar.
-      inputField.placeholder = defaultPlaceholder;
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        showSendPop('Speech blocked by browser/mic permission — type instead');
-      } else if (code === 'audio-capture') {
-        showSendPop('No microphone detected on this device');
-      } else if (code === 'network') {
-        showSendPop('Speech service unreachable — check connection or type instead');
-      } else if (code === 'no-speech') {
-        showSendPop('No speech heard — tap mic and try again');
-      }
-    });
 
     micBtn.addEventListener('click', (e) => {
       e.preventDefault();
