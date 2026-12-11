@@ -156,11 +156,12 @@
 }
 
 .hero-meta-line {
-    font-family: var(--font-mono);
-    font-size: clamp(0.68rem, 0.78vw, 0.78rem);
-    letter-spacing: 0.14em;
+    font-family: var(--font-heading);
+    font-size: clamp(0.72rem, 0.82vw, 0.82rem);
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: rgb(255 255 255 / 0.62);
-    text-transform: uppercase;
+    text-transform: none;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
@@ -223,10 +224,11 @@
 }
 
 .hero-quick-link {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     color: #d1d5db;
     text-decoration: none;
     padding: 0.45rem 0.9rem;

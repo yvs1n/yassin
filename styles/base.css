@@ -318,19 +318,26 @@ body.is-neural-ready.panel-reading #neural-canvas {
 
 /* Typography Basics */
 .section-heading {
-    font-family: var(--font-mono);
-    font-size: 1.05rem;
-    color: var(--secondary);
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: clamp(2.3rem, 4.5vw, 3.6rem);
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--primary);
+    letter-spacing: -0.035em;
+    text-transform: none;
     border-bottom: 1px solid var(--border);
-    padding-bottom: 1.65rem;
-    margin-bottom: 3rem;
+    padding-bottom: 1.4rem;
+    margin-bottom: 2.5rem;
 }
 
 .section-num {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.06em;
     color: var(--accent);
-    font-weight: 600;
+    margin-right: 0.9rem;
+    vertical-align: 0.35em;
 }
 
 /* Reveal Masks for GSAP Animations */
@@ -595,24 +602,27 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .metric-lbl {
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: 0.72rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    text-transform: none;
     color: var(--secondary);
 }
 
 .headline {
     font-size: clamp(2rem, 4vw, 3rem);
-    line-height: 1.2;
-    margin-bottom: 2rem;
-    font-weight: 500;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.75rem;
+    font-weight: 600;
 }
 
 .body-text {
-    font-size: 1.2rem;
+    font-size: 1.08rem;
+    line-height: 1.7;
     color: var(--secondary);
-    margin-bottom: 1.5rem;
+    margin-bottom: 1.4rem;
     max-width: 600px;
 }
 
@@ -620,23 +630,24 @@ body.is-neural-ready.panel-reading #neural-canvas {
     display: inline-flex;
     align-items: center;
     gap: 0.5rem;
-    padding: 0.85rem 1.65rem;
-    border: 1px solid var(--border);
-    color: var(--primary);
-    background: var(--surface);
+    padding: 0.8rem 1.4rem;
+    border: 1px solid var(--primary);
+    color: #050505;
+    background: var(--primary);
     text-decoration: none;
-    text-transform: uppercase;
-    font-family: var(--font-mono);
-    letter-spacing: 0.14em;
-    font-size: 0.78rem;
-    border-radius: var(--radius-sm);
+    text-transform: none;
+    font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: 0;
+    font-size: 0.88rem;
+    border-radius: 999px;
     cursor: pointer;
-    transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .magnetic-btn:hover {
-    background: var(--surface-raised);
-    border-color: var(--border-hover);
+    background: #f2f2f2;
+    border-color: #f2f2f2;
     transform: translateY(-1px);
 }
 
@@ -692,25 +703,28 @@ body.is-neural-ready.panel-reading #neural-canvas {
 
 .time-col .date {
     font-family: var(--font-mono);
-    font-size: 0.86rem;
+    font-size: 0.8rem;
     color: var(--secondary);
 }
 
 .role-col h3 {
-    font-size: 1.35rem;
-    font-weight: 500;
-    margin-bottom: 0.45rem;
+    font-size: 1.28rem;
+    font-weight: 600;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+    margin-bottom: 0.4rem;
 }
 
 .company {
     color: var(--secondary);
-    font-size: 0.94rem;
+    font-size: 0.92rem;
+    line-height: 1.45;
 }
 
 .desc-col p {
     color: var(--secondary);
-    font-size: 1rem;
-    line-height: 1.6;
+    font-size: 0.96rem;
+    line-height: 1.65;
 }
 
 .highlight-link {
@@ -817,32 +831,34 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .project-row-content h3 {
-    font-size: clamp(1.35rem, 2.5vw, 2rem);
-    font-weight: 500;
-    margin-bottom: 0.4rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
+    font-size: clamp(1.3rem, 2.2vw, 1.7rem);
+    font-weight: 600;
+    margin-bottom: 0.35rem;
+    text-transform: none;
+    letter-spacing: -0.02em;
+    line-height: 1.2;
 }
 
 .project-row-content p {
     color: var(--secondary);
-    font-size: 1rem;
-    line-height: 1.45;
+    font-size: 0.95rem;
+    line-height: 1.55;
+    max-width: 68ch;
 }
 
 .project-row-year {
     font-family: var(--font-mono);
-    font-size: 1rem;
+    font-size: 0.82rem;
     color: var(--secondary);
 }
 
 .section-lead-text {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
     color: var(--secondary);
-    max-width: 680px;
-    margin-top: 0.75rem;
-    margin-bottom: 3.5rem;
-    line-height: 1.6;
+    max-width: 640px;
+    margin-top: 0.85rem;
+    margin-bottom: 3.25rem;
+    line-height: 1.65;
 }
 
 /* Flagship Featured Rows (Scaled Unified Row Language) */
@@ -909,37 +925,17 @@ body.is-neural-ready.panel-reading #neural-canvas {
     display: flex;
     align-items: center;
     gap: 1.25rem;
-    margin-bottom: 0.7rem;
+    margin-bottom: 0.8rem;
     flex-wrap: wrap;
 }
 
 .flagship-eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--accent);
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
-    display: inline-block;
-}
-
-.flagship-status {
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
     color: var(--secondary);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    pointer-events: none;
-}
-
-.status-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--signal-ok);
-    box-shadow: 0 0 8px oklch(0.75 0.16 155 / 0.75);
+    text-transform: none;
+    letter-spacing: 0;
     display: inline-block;
 }
 
@@ -965,51 +961,51 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .flagship-title {
-    font-size: clamp(2rem, 3.5vw, 2.85rem);
+    font-size: clamp(2rem, 3.6vw, 3rem);
     font-weight: 700;
-    letter-spacing: -0.025em;
-    text-transform: uppercase;
+    letter-spacing: -0.035em;
+    text-transform: none;
     color: var(--primary);
     line-height: 1.05;
-    margin-bottom: 0.45rem;
+    margin-bottom: 0.4rem;
 }
 
 .flagship-tagline {
-    font-size: 1.02rem;
-    color: #d1d5db;
+    font-size: 1.04rem;
+    color: rgb(255 255 255 / 0.82);
     font-weight: 500;
-    margin-bottom: 0.85rem;
-    line-height: 1.45;
+    margin-bottom: 0.75rem;
+    line-height: 1.5;
 }
 
 .flagship-desc {
     color: var(--secondary);
-    font-size: 0.95rem;
-    line-height: 1.6;
-    margin-bottom: 1.15rem;
-    max-width: 62ch;
+    font-size: 0.96rem;
+    line-height: 1.65;
+    margin-bottom: 1.1rem;
+    max-width: 58ch;
 }
 
 .flagship-specs-inline {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem 1.25rem;
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
-    color: #e5e7eb;
-    letter-spacing: 0.03em;
+    gap: 0.35rem 0;
+    font-family: var(--font-heading);
+    font-size: 0.82rem;
+    color: var(--secondary);
+    letter-spacing: 0;
+    line-height: 1.5;
 }
 
 .flagship-specs-inline span {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
 }
 
-.flagship-specs-inline span::before {
-    content: '›';
-    color: var(--accent);
-    font-weight: 700;
+.flagship-specs-inline span:not(:last-child)::after {
+    content: '·';
+    margin: 0 0.7rem;
+    color: rgb(255 255 255 / 0.25);
 }
 
 .flagship-side {
@@ -1017,44 +1013,58 @@ body.is-neural-ready.panel-reading #neural-canvas {
     flex-direction: column;
     align-items: flex-end;
     text-align: right;
-    gap: 1.25rem;
+    gap: 1.15rem;
 }
 
 .flagship-tech-stack {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.45rem;
+    gap: 0.35rem 0;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    color: var(--secondary);
+    line-height: 1.5;
 }
 
 .tech-tag {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    background: rgb(255 255 255 / 0.035);
-    border: 1px solid var(--border);
-    color: #b5b9c4;
-    padding: 0.24rem 0.6rem;
-    border-radius: var(--radius-sm);
-    letter-spacing: 0.02em;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    background: none;
+    border: 0;
+    color: var(--secondary);
+    padding: 0;
+    border-radius: 0;
+    letter-spacing: 0;
+}
+
+.tech-tag:not(:last-child)::after {
+    content: '·';
+    margin: 0 0.55rem;
+    color: rgb(255 255 255 / 0.25);
 }
 
 .flagship-actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     justify-content: flex-end;
-    gap: 0.6rem;
+    gap: 0.35rem 0.75rem;
 }
 
 .flagship-btn {
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
-    padding: 0.72rem 1.15rem;
-    font-size: 0.84rem;
+    padding: 0.72rem 1.2rem;
+    font-family: var(--font-heading);
+    font-size: 0.86rem;
     font-weight: 600;
-    border-radius: var(--radius-sm);
+    letter-spacing: 0;
+    text-transform: none;
+    border-radius: 999px;
     text-decoration: none;
-    transition: all 0.22s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
     cursor: pointer;
 }
 
@@ -1069,21 +1079,22 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .flagship-btn.primary:hover {
-    background: #f0f0f0;
-    transform: translateY(-2px);
-    box-shadow: 0 4px 16px rgba(255, 255, 255, 0.2);
+    background: #f2f2f2;
+    border-color: #f2f2f2;
+    transform: translateY(-1px);
 }
 
 .flagship-btn.secondary {
     background: transparent;
-    color: var(--primary);
-    border: 1px solid rgba(255, 255, 255, 0.22);
+    color: var(--secondary);
+    border: 1px solid transparent;
+    padding: 0.6rem 0.35rem;
 }
 
 .flagship-btn.secondary:hover {
-    border-color: var(--primary);
-    background: rgba(255, 255, 255, 0.08);
-    transform: translateY(-2px);
+    color: var(--primary);
+    background: transparent;
+    transform: none;
 }
 
 /* Subheading & Interactive Filter Bar for Engineered Platforms */
@@ -1105,12 +1116,12 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .projects-subheading h3 {
-    font-family: var(--font-mono);
-    font-size: 0.82rem;
-    font-weight: 500;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--secondary);
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
+    color: var(--primary);
     white-space: normal;
     line-height: 1.4;
     max-width: 100%;
@@ -1131,17 +1142,18 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .project-filter {
-    background: rgb(255 255 255 / 0.03);
+    background: transparent;
     border: 1px solid var(--border);
     color: var(--secondary);
-    font-family: var(--font-mono);
-    font-size: 0.7rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    padding: 0.36rem 0.8rem;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    padding: 0.38rem 0.85rem;
     border-radius: var(--radius-pill);
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .project-filter:hover {
@@ -1150,9 +1162,10 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .project-filter.active {
-    background: oklch(0.72 0.13 240 / 0.16);
-    border-color: var(--accent);
-    color: var(--primary);
+    background: var(--primary);
+    border-color: var(--primary);
+    color: #050505;
+    font-weight: 600;
 }
 
 .project-row.is-hidden {
@@ -1216,11 +1229,11 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .stack-col-head {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    font-weight: 500;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-transform: none;
     color: var(--primary);
     display: flex;
     align-items: center;
@@ -1230,25 +1243,30 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .stack-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.45rem;
+    gap: 0.4rem 0;
 }
 
 .stack-pill {
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    color: #d1d5db;
-    background: rgb(255 255 255 / 0.035);
-    border: 1px solid var(--border);
-    padding: 0.4rem 0.75rem;
-    border-radius: var(--radius-sm);
-    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    font-family: var(--font-heading);
+    font-size: 0.86rem;
+    color: var(--secondary);
+    background: none;
+    border: 0;
+    padding: 0;
+    border-radius: 0;
+    line-height: 1.5;
+    transition: color 0.2s ease;
     cursor: default;
 }
 
+.stack-pill:not(:last-child)::after {
+    content: '·';
+    margin: 0 0.6rem;
+    color: rgb(255 255 255 / 0.22);
+}
+
 .stack-pill:hover {
-    border-color: var(--border-hover);
-    background: rgb(255 255 255 / 0.08);
-    color: #ffffff;
+    color: var(--primary);
 }
 
 /* Top-Ruled Editorial Honors Strip */
@@ -1268,35 +1286,39 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .honor-year {
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     font-size: 0.7rem;
-    letter-spacing: 0.12em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--secondary);
 }
 
 .honor-entry h4 {
-    font-size: 1.05rem;
+    font-size: 1.12rem;
     font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--primary);
     line-height: 1.35;
 }
 
 .honor-entry p {
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     color: var(--secondary);
-    line-height: 1.55;
+    line-height: 1.6;
 }
 
 .sub-section-title {
-    font-family: var(--font-mono);
-    font-size: 0.95rem;
-    text-transform: uppercase;
-    letter-spacing: 0.16em;
+    font-family: var(--font-heading);
+    font-size: clamp(1.35rem, 2.2vw, 1.65rem);
+    font-weight: 600;
+    line-height: 1.25;
+    text-transform: none;
+    letter-spacing: -0.025em;
     color: var(--primary);
-    margin-bottom: 1.5rem;
-    border-left: 2px solid var(--accent);
-    padding-left: 0.95rem;
+    margin-bottom: 1.35rem;
+    border-left: 0;
+    padding-left: 0;
 }
 
 .edu-content h2 {
@@ -1331,7 +1353,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
     display: flex;
     flex-direction: column;
     padding: 4.5rem 0 2.5rem 0;
-    font-family: var(--font-mono);
+    font-family: var(--font-body);
     font-size: 0.9rem;
     border-top: 1px solid var(--border);
     width: 100%;
@@ -1345,18 +1367,12 @@ body.is-neural-ready.panel-reading #neural-canvas {
     flex-wrap: wrap;
     gap: 0.75rem 1.5rem;
     margin-bottom: 1.5rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     color: var(--secondary);
-}
-
-.footer-availability {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: var(--primary);
 }
 
 .footer-monumental-brand {
@@ -1403,11 +1419,12 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .footer-col-label {
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     font-size: 0.7rem;
-    letter-spacing: 0.16em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: var(--accent);
+    color: var(--secondary);
     margin-bottom: 0.25rem;
 }
 
@@ -1415,24 +1432,24 @@ body.is-neural-ready.panel-reading #neural-canvas {
     display: inline-flex;
     align-items: center;
     gap: 0.6rem;
-    padding: 0.75rem 1.3rem;
+    padding: 0.72rem 1.25rem;
     border-radius: var(--radius-pill);
     background: var(--primary);
     color: #050507;
     border: 1px solid var(--primary);
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
+    font-family: var(--font-heading);
+    font-size: 0.86rem;
     font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     cursor: pointer;
-    transition: transform 0.22s ease, box-shadow 0.22s ease, background-color 0.22s ease;
+    transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 
 .footer-cta-pill:hover {
-    background: #ffffff;
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px oklch(0.72 0.13 240 / 0.25);
+    background: #f2f2f2;
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px oklch(0.72 0.13 240 / 0.2);
 }
 
 .footer-nav-list {
@@ -1445,19 +1462,19 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .footer-nav-link {
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
     color: var(--secondary);
     text-decoration: none;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     transition: color 0.2s ease, transform 0.2s ease;
     display: inline-block;
 }
 
 .footer-nav-link:hover {
     color: var(--primary);
-    transform: translateX(3px);
+    transform: translateX(2px);
 }
 
 .footer-colophon {
@@ -1468,16 +1485,16 @@ body.is-neural-ready.panel-reading #neural-canvas {
     gap: 1rem;
     width: 100%;
     padding-top: 1.5rem;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.08em;
+    font-family: var(--font-heading);
+    font-size: 0.75rem;
+    letter-spacing: 0;
     color: rgb(255 255 255 / 0.42);
 }
 
 .magnetic-link {
     color: var(--primary);
     text-decoration: none;
-    text-transform: uppercase;
+    text-transform: none;
     transition: color 0.3s;
 }
 
@@ -1552,10 +1569,11 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .modal-header h3 {
-    font-family: var(--font-mono);
-    font-size: 0.86rem;
-    text-transform: uppercase;
-    letter-spacing: 0.14em;
+    font-family: var(--font-heading);
+    font-size: 1.05rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.01em;
     color: var(--primary);
     display: inline-flex;
     align-items: center;
@@ -1599,10 +1617,11 @@ body.is-neural-ready.panel-reading #neural-canvas {
     display: block;
     margin-bottom: 0.45rem;
     color: var(--secondary);
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
 .input-group input,
@@ -1640,8 +1659,8 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .contact-direct-note {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
     color: var(--secondary);
 }
 
@@ -1765,6 +1784,18 @@ body.is-neural-ready.panel-reading #neural-canvas {
         height: 2px;
     }
 
+    /* Very narrow phones: tighten the top nav so all four sections fit */
+    @media (max-width: 380px) {
+        #sticky-nav ul {
+            padding: 0 0.9rem;
+            gap: 1rem;
+        }
+        #sticky-nav .nav-link {
+            font-size: 0.68rem;
+            letter-spacing: 0.12em;
+        }
+    }
+
     .input-group input,
     .input-group textarea {
         font-size: 16px;
@@ -1776,6 +1807,15 @@ body.is-neural-ready.panel-reading #neural-canvas {
     }
     .panel {
         padding: 5.5rem 0 6.5rem 0;
+    }
+    .section-heading {
+        font-size: clamp(2rem, 7vw, 2.5rem);
+        padding-bottom: 1.1rem;
+        margin-bottom: 2rem;
+    }
+    .section-num {
+        font-size: 0.72rem;
+        margin-right: 0.65rem;
     }
     .hero { 
         padding: 0 6vw; 
@@ -2098,18 +2138,19 @@ body.is-transitioning {
 
 .success-title {
     margin-bottom: 0.75rem;
-    font-family: var(--font-mono);
-    font-size: 1rem;
-    letter-spacing: 0.14em;
+    font-family: var(--font-heading);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--primary);
 }
 
 .success-copy {
     color: var(--secondary);
     margin-bottom: 1.75rem;
-    font-family: var(--font-mono);
-    font-size: 0.85rem;
-    line-height: 1.6;
+    font-family: var(--font-heading);
+    font-size: 0.9rem;
+    line-height: 1.65;
 }
 
 .success-return-btn {
@@ -2226,17 +2267,18 @@ body.is-transitioning {
 }
 
 .sensor-sync button {
-    background: rgb(255 255 255 / 0.02);
+    background: transparent;
     border: 1px solid rgb(255 255 255 / 0.14);
     color: var(--secondary);
-    padding: 0.6rem 1.1rem;
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    border-radius: 6px;
+    padding: 0.55rem 1rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+    border-radius: 999px;
     cursor: pointer;
     transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
 }
 
 .sensor-sync button:hover {
@@ -2509,8 +2551,12 @@ textarea:focus-visible {
     }
 
     .flagship-btn {
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         justify-content: center;
+    }
+
+    .flagship-btn.primary {
+        flex: 1 1 100%;
     }
 
     .section-lead-text {
@@ -2527,23 +2573,28 @@ textarea:focus-visible {
 .case-study-pill {
     position: relative;
     z-index: 3;
-    background: rgb(255 255 255 / 0.06);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    color: #e5e7eb;
-    padding: 0.32rem 0.72rem;
-    border-radius: 999px;
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    background: none;
+    border: 0;
+    color: var(--secondary);
+    padding: 0;
+    border-radius: 0;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     cursor: pointer;
-    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+    transition: color 0.2s ease;
+}
+
+.case-study-pill::after {
+    content: '→';
+    margin-left: 0.35rem;
+    opacity: 0.55;
 }
 
 .case-study-pill:hover {
-    border-color: #ffffff;
-    background: rgb(255 255 255 / 0.14);
-    color: #ffffff;
+    color: var(--primary);
 }
 
 .case-study-content {
@@ -2573,70 +2624,78 @@ textarea:focus-visible {
 
 .cs-eyebrow {
     display: inline-block;
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    color: var(--accent);
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--secondary);
     margin-bottom: 0.55rem;
 }
 
 .cs-title {
-    font-size: clamp(1.75rem, 3.5vw, 2.4rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin-bottom: 0.35rem;
+    font-size: clamp(1.85rem, 3.5vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    line-height: 1.05;
+    margin-bottom: 0.4rem;
 }
 
 .cs-subtitle {
     color: var(--secondary);
-    font-size: 0.98rem;
+    font-size: 1rem;
+    line-height: 1.55;
     margin-bottom: 1.5rem;
 }
 
 .cs-metrics-row {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 0.85rem;
-    margin-bottom: 1.5rem;
+    gap: 1.25rem;
+    margin-bottom: 1.75rem;
+    padding-top: 1.15rem;
+    border-top: 1px solid var(--border);
 }
 
 .cs-metric-card {
-    background: oklch(0.18 0.008 260);
-    border: 1px solid rgb(255 255 255 / 0.10);
-    border-radius: 10px;
-    padding: 0.9rem 1rem;
+    background: none;
+    border: 0;
+    border-radius: 0;
+    padding: 0;
 }
 
 .cs-metric-val {
     font-family: var(--font-mono);
-    font-size: 1.08rem;
-    font-weight: 700;
+    font-size: 1.1rem;
+    font-weight: 600;
     color: #ffffff;
+    line-height: 1.2;
 }
 
 .cs-metric-lbl {
-    font-size: 0.76rem;
+    font-size: 0.8rem;
+    line-height: 1.45;
     color: var(--secondary);
-    margin-top: 0.2rem;
+    margin-top: 0.3rem;
 }
 
 .cs-block {
-    margin-bottom: 1.4rem;
+    margin-bottom: 1.5rem;
 }
 
 .cs-block h3 {
-    font-family: var(--font-mono);
-    font-size: 0.76rem;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: var(--secondary);
-    margin-bottom: 0.5rem;
+    font-family: var(--font-heading);
+    font-size: 0.98rem;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: -0.01em;
+    color: var(--primary);
+    margin-bottom: 0.55rem;
 }
 
 .cs-block p {
-    color: #e5e7eb;
-    line-height: 1.65;
-    font-size: 0.95rem;
+    color: var(--secondary);
+    line-height: 1.7;
+    font-size: 0.96rem;
 }
 
 .cs-highlights {
@@ -2649,17 +2708,17 @@ textarea:focus-visible {
 .cs-highlights li {
     position: relative;
     padding-left: 1.15rem;
-    color: #d1d5db;
-    font-size: 0.92rem;
-    line-height: 1.55;
+    color: var(--secondary);
+    font-size: 0.94rem;
+    line-height: 1.65;
 }
 
 .cs-highlights li::before {
     content: '›';
     position: absolute;
     left: 0;
-    color: var(--accent);
-    font-weight: 700;
+    color: var(--secondary);
+    font-weight: 600;
 }
 
 .cs-interactive-box {
@@ -2680,10 +2739,11 @@ textarea:focus-visible {
 }
 
 .cs-interactive-label {
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     font-size: 0.68rem;
-    letter-spacing: 0.1em;
-    color: #9ca3af;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--secondary);
 }
 
 .cs-mode-pills {
@@ -2693,14 +2753,16 @@ textarea:focus-visible {
 }
 
 .cs-mode-btn {
-    background: rgb(255 255 255 / 0.05);
-    border: 1px solid rgb(255 255 255 / 0.14);
-    color: #d1d5db;
+    background: transparent;
+    border: 1px solid rgb(255 255 255 / 0.16);
+    color: var(--secondary);
     padding: 0.3rem 0.68rem;
     border-radius: 999px;
-    font-size: 0.74rem;
+    font-family: var(--font-heading);
+    font-size: 0.76rem;
+    font-weight: 500;
     cursor: pointer;
-    transition: all 0.2s ease;
+    transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
 }
 
 .cs-mode-btn.active {
@@ -2748,9 +2810,9 @@ textarea:focus-visible {
 }
 
 .cs-route-readout {
-    font-size: 0.85rem;
-    color: #d1d5db;
-    line-height: 1.5;
+    font-size: 0.88rem;
+    color: var(--secondary);
+    line-height: 1.6;
 }
 
 .cs-nlp-grid {
@@ -2768,16 +2830,18 @@ textarea:focus-visible {
 
 .cs-nlp-caption {
     display: block;
-    font-family: var(--font-mono);
-    font-size: 0.65rem;
-    color: #9ca3af;
+    font-family: var(--font-heading);
+    font-size: 0.66rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    color: var(--secondary);
     margin-bottom: 0.4rem;
 }
 
 .cs-nlp-raw {
-    font-size: 0.85rem;
-    color: #f3f4f6;
-    line-height: 1.5;
+    font-size: 0.88rem;
+    color: var(--primary);
+    line-height: 1.55;
 }
 
 .cs-nlp-json {
@@ -2802,21 +2866,23 @@ textarea:focus-visible {
     gap: 0.4rem;
     padding: 0.45rem 0.75rem;
     border-radius: 8px;
-    background: rgb(255 255 255 / 0.05);
-    border: 1px solid rgb(255 255 255 / 0.12);
-    font-size: 0.8rem;
-    color: #f3f4f6;
+    background: rgb(255 255 255 / 0.04);
+    border: 1px solid rgb(255 255 255 / 0.1);
+    font-family: var(--font-heading);
+    font-size: 0.82rem;
+    font-weight: 500;
+    color: var(--primary);
 }
 
 .cs-pipe-num {
     font-family: var(--font-mono);
     font-size: 0.7rem;
-    color: var(--accent);
+    color: var(--secondary);
 }
 
 .cs-pipe-arrow {
     color: var(--secondary);
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
 }
 
 .cs-actions {
@@ -2824,6 +2890,17 @@ textarea:focus-visible {
     flex-wrap: wrap;
     gap: 0.75rem;
     margin-top: 1.25rem;
+}
+
+@media (max-width: 900px) {
+    /* Inline lists wrap on narrow screens; a comma reads naturally at a
+       line break, where a stranded middot does not. */
+    .flagship-specs-inline span:not(:last-child)::after,
+    .tech-tag:not(:last-child)::after,
+    .stack-pill:not(:last-child)::after {
+        content: ',';
+        margin: 0 0.2rem 0 0;
+    }
 }
 
 @media (max-width: 640px) {

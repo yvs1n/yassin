@@ -147,8 +147,8 @@
 
 .twin-chip.shuffle-btn,
 .twin-chip.clear-btn {
-    font-family: var(--font-mono);
-    font-size: 0.68rem;
+    font-family: var(--font-heading);
+    font-size: 0.7rem;
     border-color: rgb(255 255 255 / 0.18);
     color: var(--secondary);
 }
@@ -215,11 +215,11 @@
     color: #050507;
     border-radius: 999px;
     padding: 0.42rem 0.9rem;
-    font-family: var(--font-mono);
-    font-size: 0.74rem;
+    font-family: var(--font-heading);
+    font-size: 0.8rem;
     font-weight: 600;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+    text-transform: none;
     cursor: pointer;
     transition: background-color 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease, border-radius 0.25s ease;
 }
@@ -382,10 +382,10 @@
 }
 
 .twin-skip-hint {
-    font-size: 0.68rem;
+    font-size: 0.7rem;
     color: var(--secondary);
     text-align: right;
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     margin-top: -0.2rem;
 }
 
@@ -410,8 +410,8 @@
 .footer-email-link {
     color: var(--secondary);
     text-decoration: none;
-    font-family: var(--font-mono);
-    font-size: 0.84rem;
+    font-family: var(--font-heading);
+    font-size: 0.86rem;
     border-bottom: 1px solid rgb(255 255 255 / 0.14);
     padding-bottom: 2px;
     transition: color 0.2s ease, border-color 0.2s ease;
@@ -424,20 +424,20 @@
 
 .email-sep {
     color: rgb(255 255 255 / 0.28);
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     user-select: none;
 }
 
 #open-contact-btn.magnetic-link {
     background: transparent;
     border: none;
-    font-family: var(--font-mono);
+    font-family: var(--font-heading);
     font-size: 0.9rem;
     cursor: pointer;
     padding: 0;
     color: var(--primary);
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
+    text-transform: none;
+    letter-spacing: 0;
     margin-left: 0;
     transition: color 0.2s ease;
 }

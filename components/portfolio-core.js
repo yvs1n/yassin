@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Modal Logic
     const openBtn = document.getElementById('open-contact-btn');
     const modal = document.getElementById('contact-modal');
-    const closeBtn = document.querySelector('.close-modal');
+    const closeBtn = modal ? modal.querySelector('.close-modal') : null;
     let lastFocused = null;
 
     function openModal() {
