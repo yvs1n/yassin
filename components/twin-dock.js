@@ -412,51 +412,15 @@ export function initTwinDock({ avatar }) {
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
-      // Step 1 — permission: getUserMedia is what reliably triggers the
-      // browser's mic permission prompt (recognition.start() alone can
-      // fail with 'not-allowed' without ever prompting).
-      // Step 2 — release BEFORE recognition starts: Web Speech API runs
-      // its own audio capture. Holding a parallel getUserMedia stream
-      // makes recognition start successfully but receive no audio
-      // ("nothing gets detected"), so the probe stream must be closed
-      // first. Permission stays granted after the probe stops.
-      //
-      // The FIRST-EVER getUserMedia call can reject with NotAllowedError
-      // while the permission prompt is still on screen (Chrome quirk:
-      // focus loss / delayed prompt handling), so a single rejection is
-      // NOT proof of denial — retry once after a short pause. Only a
-      // second failure (or an explicit deny) is treated as denial.
-      const probeMic = async () => {
-        const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
-        try { probe.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
-      };
-      try {
-        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          try {
-            await probeMic();
-          } catch (err) {
-            const name = err?.name || '';
-            if (name === 'NotAllowedError' || name === 'SecurityError') {
-              // Could be a genuine deny or a prompt-focus quirk — pause
-              // and try once more before declaring denial.
-              await new Promise((r) => setTimeout(r, 900));
-              await probeMic();
-            } else {
-              throw err;
-            }
-          }
-        }
-      } catch (err) {
-        setListeningState(false, true);
-        inputField.placeholder = defaultPlaceholder;
-        const name = err?.name || '';
-        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
-          showSendPop('No microphone detected on this device');
-        } else {
-          showSendPop('Mic permission denied — allow it in the browser bar');
-        }
-        return;
-      }
+      // NO getUserMedia probe here. History: the probe was added because
+      // SpeechRecognition failed with 'not-allowed' without ever
+      // prompting — but that was caused by the Permissions-Policy
+      // microphone=() header (fixed in _headers), not by missing
+      // prompting. On https, SpeechRecognition requests mic permission
+      // and captures audio entirely on its own; a parallel getUserMedia
+      // cycle only races it for the device (probe opens/closes →
+      // recognition grabs a half-closed device → captures for a split
+      // second → dies). From here, recognition handles everything.
       recognition = createRecognition();
       try {
         setListeningState(true);
