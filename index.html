@@ -273,6 +273,19 @@
                 visibility: hidden;
                 pointer-events: none;
             }
+            /* The cover is black on a black site, so the swipe itself is
+               invisible without an edge marker: a 2px accent hairline
+               rides the cover's bottom edge and sweeps up the viewport
+               as it exits, making the curtain read. */
+            #preloader::after {
+                content: '';
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                height: 2px;
+                background: #5b9dff;
+            }
             #preloader .pl-mono {
                 font-family: "Plus Jakarta Sans", system-ui, sans-serif;
                 font-size: clamp(3rem, 8vw, 6rem);
