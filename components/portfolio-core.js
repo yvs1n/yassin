@@ -309,7 +309,7 @@ if (!document.getElementById('preloader')) {
     triggerHeroAnimations();
 }
 
-// Scoped Panel Content Reveal — single subtle directional settle (no double-sliding)
+// Scoped Panel Content Reveal — subtle y-only settle so content is always 100% painted
 function animatePanelEntrance(panel, direction = 1) {
     if (!panel || prefersReducedMotion) return;
 
@@ -321,17 +321,16 @@ function animatePanelEntrance(panel, direction = 1) {
     const targets = heading ? [heading, ...visibleItems] : visibleItems;
     if (!targets.length) return;
 
-    const offsetY = direction === 1 ? 14 : -10;
+    const offsetY = direction === 1 ? 12 : -8;
     gsap.fromTo(
         targets,
-        { y: offsetY, opacity: 0 },
+        { y: offsetY },
         {
             y: 0,
-            opacity: 1,
-            duration: 0.44,
-            stagger: 0.045,
+            duration: 0.34,
+            stagger: 0.03,
             ease: 'power3.out',
-            clearProps: 'transform,opacity',
+            clearProps: 'transform',
             overwrite: 'auto'
         }
     );
@@ -583,18 +582,20 @@ function showNavNudge() {
 // 1. Mouse Wheel Observer (Desktop)
 const scrollObserver = Observer.create({
     type: "wheel",
-    onDown: () => { 
+    onDown: (self) => { 
         if (isAnimating || Date.now() < navigationCooldownUntil) return;
         if (document.querySelector('.modal-overlay.active')) return;
+        if (self.event?.target?.closest?.('#twin-dock')) return;
         const p = panels[currentIndex];
         const isAtBottom = Math.ceil(p.scrollTop + p.clientHeight) >= p.scrollHeight - 5;
         if (isAtBottom) {
             gotoPanel(currentIndex + 1, 1);
         }
     },
-    onUp: () => { 
+    onUp: (self) => { 
         if (isAnimating || Date.now() < navigationCooldownUntil) return;
         if (document.querySelector('.modal-overlay.active')) return;
+        if (self.event?.target?.closest?.('#twin-dock')) return;
         const p = panels[currentIndex];
         const isAtTop = p.scrollTop <= 5;
         if (isAtTop) {
@@ -663,7 +664,7 @@ let touchStartedInNestedScroll = false;
 window.addEventListener('touchstart', (e) => {
     touchStartY = e.touches[0].clientY;
     touchStartX = e.touches[0].clientX;
-    touchStartedInNestedScroll = Boolean(e.target?.closest?.('.twin-exchange-box'));
+    touchStartedInNestedScroll = Boolean(e.target?.closest?.('#twin-dock, .twin-exchange-box, .modal-overlay'));
 }, { passive: true });
 
 window.addEventListener('touchend', (e) => {

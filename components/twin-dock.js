@@ -25,13 +25,33 @@ export function initTwinDock({ avatar }) {
   const exchangeBox = document.getElementById('twin-exchange');
   if (!dockWrapper || !chipsContainer || !inputForm || !inputField || !exchangeBox) return null;
 
+  const defaultPlaceholder = inputField.getAttribute('placeholder') || "Ask Yassin's Twin anything... (/)";
   let hasMessages = false;
   let isExpanded = false;
   let voiceReplyPending = false;
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let isListening = false;
-  let speechHoldStart = 0;
+  let statusNoticeTimer = null;
+
+  function showInputNotice(msg) {
+    clearTimeout(statusNoticeTimer);
+    inputField.placeholder = msg;
+    statusNoticeTimer = setTimeout(() => {
+      if (!isListening) inputField.placeholder = defaultPlaceholder;
+    }, 4000);
+  }
+
+  function stopListeningIfActive() {
+    if (recognition && isListening) {
+      isListening = false;
+      try { recognition.abort(); } catch { /* ignore */ }
+      if (micBtn) {
+        micBtn.classList.remove('is-listening');
+        micBtn.setAttribute('aria-pressed', 'false');
+      }
+    }
+  }
 
   function stopSpeechOutput() {
     if (window.speechSynthesis && window.speechSynthesis.speaking) {
@@ -197,6 +217,7 @@ export function initTwinDock({ avatar }) {
 
   inputForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    stopListeningIfActive();
     stopSpeechOutput();
     const query = inputField.value.trim();
     if (!query || twin.isProcessing) return;
@@ -204,20 +225,33 @@ export function initTwinDock({ avatar }) {
     twin.ask(query);
   });
 
-  // Web Speech API Copilot-style voice bridge (mirrors AgyDock hardware UX on supported browsers)
+  // Prevent scroll events inside the dock/chatbox from bubbling to panel navigation
+  dockWrapper.addEventListener('wheel', (e) => {
+    e.stopPropagation();
+  }, { passive: true });
+
+  // Web Speech API voice toggle with clear error diagnostics
   if (micBtn && SpeechRec) {
     micBtn.hidden = false;
     recognition = new SpeechRec();
     recognition.lang = 'en-US';
     recognition.interimResults = true;
+    recognition.continuous = false;
     recognition.maxAlternatives = 1;
 
-    const setListeningState = (active) => {
+    let hadRecError = false;
+    const setListeningState = (active, keepPlaceholder = false) => {
       isListening = active;
       micBtn.classList.toggle('is-listening', active);
       micBtn.setAttribute('aria-pressed', String(active));
-      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Hold or click to speak to Twin');
-      inputField.placeholder = active ? 'Listening... release or tap mic to send' : "Ask Yassin's Twin anything... (/)";
+      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Click to speak to Twin');
+      if (active) {
+        hadRecError = false;
+        clearTimeout(statusNoticeTimer);
+        inputField.placeholder = 'Listening... speak now (tap mic to stop)';
+      } else if (!keepPlaceholder && !hadRecError) {
+        inputField.placeholder = defaultPlaceholder;
+      }
     };
 
     const startListening = () => {
@@ -225,12 +259,12 @@ export function initTwinDock({ avatar }) {
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
-      speechHoldStart = Date.now();
       try {
         setListeningState(true);
         recognition.start();
       } catch {
         setListeningState(false);
+        showInputNotice('Unable to start mic — check browser permissions');
       }
     };
 
@@ -257,23 +291,28 @@ export function initTwinDock({ avatar }) {
       }
     });
 
-    recognition.addEventListener('error', () => {
-      setListeningState(false);
+    recognition.addEventListener('error', (ev) => {
+      const code = ev?.error || 'unknown';
+      hadRecError = true;
+      setListeningState(false, true);
+      if (code === 'not-allowed' || code === 'service-not-allowed') {
+        showInputNotice('Speech blocked by browser/mic permission — type instead');
+      } else if (code === 'audio-capture') {
+        showInputNotice('No microphone detected on this device');
+      } else if (code === 'network') {
+        showInputNotice('Browser speech service unavailable — type instead');
+      } else if (code === 'no-speech') {
+        showInputNotice('No speech heard — tap mic and try again');
+      }
     });
 
-    micBtn.addEventListener('pointerdown', (e) => {
+    micBtn.addEventListener('click', (e) => {
       e.preventDefault();
+      e.stopPropagation();
       if (isListening) {
         stopListening();
       } else {
         startListening();
-      }
-    });
-
-    micBtn.addEventListener('pointerup', () => {
-      // Support both hold-to-talk (>320ms) and single tap-to-toggle
-      if (isListening && Date.now() - speechHoldStart > 320) {
-        stopListening();
       }
     });
   }
