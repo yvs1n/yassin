@@ -521,6 +521,9 @@ export function initNeuralCanvas() {
   rebuildTopology();
   drawScene(false, 1);
 
+  // Reveal only after a real frame exists; never show an empty WebGL canvas.
+  requestAnimationFrame(() => document.body.classList.add('is-neural-ready'));
+
   if (prefersReducedMotion) return;
 
   let last = performance.now();

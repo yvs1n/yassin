@@ -244,18 +244,14 @@
     }
     </script>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
+    <link rel="preload" as="font" type="font/woff2" href="fonts/plus-jakarta-sans-latin.woff2?v=1" crossorigin fetchpriority="high">
+    <link rel="preload" as="font" type="font/woff2" href="fonts/fira-code-latin.woff2?v=1" crossorigin fetchpriority="high">
     <link rel="preload" as="image" href="img/yassin-ascii-source.webp?v=27" fetchpriority="high">
     <link rel="alternate" type="text/plain" href="https://yassinr.me/llms.txt" title="LLM-friendly portfolio summary">
-    <link rel="stylesheet" href="styles/base.css?v=45">
-    <link rel="stylesheet" href="styles/hero.css?v=41">
+    <link rel="stylesheet" href="styles/base.css?v=46">
+    <link rel="stylesheet" href="styles/hero.css?v=42">
     <link rel="stylesheet" href="styles/twin-dock.css?v=43">
     <link rel="stylesheet" href="styles/responsive.css?v=41">
-    <!-- Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap"
-        rel="stylesheet">
 </head>
 
 <body>
@@ -291,7 +287,7 @@
         <main id="smooth-content">
 
             <!-- Hero Section -->
-            <section class="hero panel" id="home">
+            <section class="hero panel active" id="home">
                 <h1 class="sr-only">Yassin Mohamed Ragab — Computer Engineering &amp; AI Engineer</h1>
                 <div class="hero-quick-bar" aria-label="Quick Actions">
                     <a href="#projects" class="hero-quick-link nav-link" data-index="1">Projects ↓</a>
@@ -1049,8 +1045,8 @@
         </div>
     </div>
 
-    <script src="components/portfolio-core.js?v=46" defer></script>
-    <script type="module" src="script.js?v=46"></script>
+    <script src="components/portfolio-core.js?v=47" defer></script>
+    <script type="module" src="script.js?v=47"></script>
 </body>
 
 </html>
