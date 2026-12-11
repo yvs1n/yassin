@@ -33,6 +33,7 @@ export function initTwinDock({ avatar }) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let isListening = false;
+  let micStream = null; // getUserMedia capture, released when recognition ends
   let statusNoticeTimer = null;
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
   let lastAskAt = 0;
@@ -329,6 +330,7 @@ export function initTwinDock({ avatar }) {
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micStream = stream;
         }
       } catch {
         setListeningState(false, true);
@@ -341,13 +343,12 @@ export function initTwinDock({ avatar }) {
       } catch {
         setListeningState(false);
         showSendPop('Unable to start mic — check browser permissions');
-      } finally {
-        // Release the capture so the browser mic indicator turns off;
-        // recognition keeps its own handle to the device.
-        if (stream) {
-          try { stream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
-        }
       }
+      // NOTE: the getUserMedia stream is deliberately NOT stopped here.
+      // Releasing the tracks right after recognition.start() cuts the
+      // audio pipeline on some browsers (Chrome can route the speech
+      // capture through it), which silenced all input. The stream is
+      // released when recognition ends or errors (see listeners below).
     };
 
     const stopListening = () => {
@@ -364,6 +365,12 @@ export function initTwinDock({ avatar }) {
     });
 
     recognition.addEventListener('end', () => {
+      // Release the getUserMedia capture now that recognition is done —
+      // the browser mic indicator turns off with it.
+      if (micStream) {
+        try { micStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        micStream = null;
+      }
       const spoken = inputField.value.trim();
       setListeningState(false);
       if (spoken && !twin.isProcessing) {
@@ -377,6 +384,10 @@ export function initTwinDock({ avatar }) {
       const code = ev?.error || 'unknown';
       hadRecError = true;
       setListeningState(false, true);
+      if (micStream) {
+        try { micStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        micStream = null;
+      }
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         showSendPop('Speech blocked by browser/mic permission — type instead');
       } else if (code === 'audio-capture') {
