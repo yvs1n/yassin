@@ -4,7 +4,7 @@
  * multi-turn coreference, multi-topic answer synthesis, and optional Cloudflare Workers AI (/api/twin).
  */
 
-import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK } from '../data/twin-knowledge.js';
+import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK } from '../data/twin-knowledge.js?v=46';
 
 const STOPWORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'by', 'can', 'could',
