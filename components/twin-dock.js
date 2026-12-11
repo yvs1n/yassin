@@ -346,14 +346,41 @@ export function initTwinDock({ avatar }) {
       // makes recognition start successfully but receive no audio
       // ("nothing gets detected"), so the probe stream must be closed
       // first. Permission stays granted after the probe stops.
+      //
+      // The FIRST-EVER getUserMedia call can reject with NotAllowedError
+      // while the permission prompt is still on screen (Chrome quirk:
+      // focus loss / delayed prompt handling), so a single rejection is
+      // NOT proof of denial — retry once after a short pause. Only a
+      // second failure (or an explicit deny) is treated as denial.
+      const probeMic = async () => {
+        const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+        try { probe.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+      };
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
-          try { probe.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+          try {
+            await probeMic();
+          } catch (err) {
+            const name = err?.name || '';
+            if (name === 'NotAllowedError' || name === 'SecurityError') {
+              // Could be a genuine deny or a prompt-focus quirk — pause
+              // and try once more before declaring denial.
+              await new Promise((r) => setTimeout(r, 900));
+              await probeMic();
+            } else {
+              throw err;
+            }
+          }
         }
-      } catch {
+      } catch (err) {
         setListeningState(false, true);
-        showSendPop('Mic permission denied — allow it in the browser bar');
+        inputField.placeholder = defaultPlaceholder;
+        const name = err?.name || '';
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          showSendPop('No microphone detected on this device');
+        } else {
+          showSendPop('Mic permission denied — allow it in the browser bar');
+        }
         return;
       }
       try {
