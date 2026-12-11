@@ -12,7 +12,7 @@ function loadSecondaryUI(avatar) {
     .then(({ initNeuralCanvas }) => initNeuralCanvas())
     .catch((error) => console.error('Neural canvas failed to load', error));
 
-  import('./components/twin-dock.js?v=57')
+  import('./components/twin-dock.js?v=58')
     .then(({ initTwinDock }) => initTwinDock({ avatar }))
     .catch((error) => console.error('Chat dock failed to load', error));
 

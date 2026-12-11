@@ -30,7 +30,14 @@ export function initTwinDock({ avatar }) {
   let hasMessages = false;
   let isExpanded = false;
   let voiceReplyPending = false;
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // Voice input gate: requires MediaRecorder (in-browser capture) —
+  // transcription happens in our own Cloudflare Function, so no
+  // third-party speech service is involved and every network works.
+  const canRecordVoice =
+    !!micBtn &&
+    !!navigator.mediaDevices &&
+    typeof navigator.mediaDevices.getUserMedia === 'function' &&
+    typeof window.MediaRecorder === 'function';
   let isListening = false;
   let statusNoticeTimer = null;
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
@@ -291,152 +298,168 @@ export function initTwinDock({ avatar }) {
   }, { passive: true });
 
   // Web Speech API voice toggle with clear error diagnostics
-  if (micBtn && SpeechRec) {
+  if (micBtn && canRecordVoice) {
     micBtn.hidden = false;
 
-    let hadRecError = false;
-    let recognition = null;
-    let sessionGuard = null; // watchdog timer for the current session
     const setListeningState = (active, keepPlaceholder = false) => {
       isListening = active;
       micBtn.classList.toggle('is-listening', active);
       micBtn.setAttribute('aria-pressed', String(active));
-      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Ask by voice');
+      micBtn.setAttribute('aria-label', active ? 'Stop recording' : 'Ask by voice');
       if (active) {
-        hadRecError = false;
         clearTimeout(statusNoticeTimer);
         inputField.placeholder = 'Listening... speak now (tap mic to stop)';
       } else if (!keepPlaceholder) {
-        // Errors pass keepPlaceholder=true but still restore the prompt
-        // right after (the error handler does it explicitly), so the
-        // "Listening..." placeholder can never get stuck.
         inputField.placeholder = defaultPlaceholder;
       }
     };
 
-    // Chrome's Web Speech API streams audio to Google's speech servers
-    // and only does so from a secure (https) origin — plain http on
-    // localhost/127.0.0.1 always fails with a 'network' error no matter
-    // what the page does. Detect that case upfront so the visitor gets
-    // the true reason instead of a generic failure.
-    const speechNeedsHttps =
-      window.location.protocol === 'http:' &&
-      ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+    // ── Voice capture: MediaRecorder → /api/twin-voice (Whisper) ──
+    // Web Speech API was replaced: it streams audio to Google's speech
+    // service, which is unreachable behind adblockers/VPNs/private-DNS
+    // ("speech service unreachable" for many visitors). This flow
+    // records locally in the browser and sends the clip to OUR OWN
+    // Cloudflare Function for transcription — same origin, same free
+    // plan guardrails as the chat (see functions/api/twin-voice.js).
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let recordChunks = [];
+    let recordStartedAt = 0;
+    let sessionGuard = null;
 
-    // A FRESH SpeechRecognition instance per session. Mobile Chrome
-    // (and some desktop builds) turn a reused instance into a zombie
-    // after its first session: start() succeeds, no events ever fire,
-    // and the UI hangs on "Listening...". Recreating the object each
-    // time avoids that entirely.
-    const createRecognition = () => {
-      const rec = new SpeechRec();
-      rec.lang = 'en-US';
-      rec.interimResults = true;
-      rec.continuous = false;
-      rec.maxAlternatives = 1;
-      rec.addEventListener('result', (ev) => {
-        let transcript = '';
-        for (let i = 0; i < ev.results.length; i++) {
-          transcript += ev.results[i][0].transcript;
-        }
-        inputField.value = transcript.trim();
-      });
-      rec.addEventListener('end', () => {
-        clearSessionGuard();
-        const spoken = inputField.value.trim();
-        setListeningState(false);
-        recognition = null;
-        if (spoken && !twin.isProcessing) {
-          voiceReplyPending = true;
-          inputField.value = '';
-          twin.ask(spoken);
-        }
-      });
-      rec.addEventListener('error', (ev) => {
-        clearSessionGuard();
-        const code = ev?.error || 'unknown';
-        hadRecError = true;
-        setListeningState(false, true);
-        recognition = null;
-        // The failure message travels via the send-button toast, so the
-        // input placeholder must always return to the normal prompt —
-        // never leave "Listening..." stuck in the bar.
-        inputField.placeholder = defaultPlaceholder;
-        if (code === 'not-allowed' || code === 'service-not-allowed') {
-          showSendPop('Speech blocked by browser/mic permission — type instead');
-        } else if (code === 'audio-capture') {
-          showSendPop('No microphone detected on this device');
-        } else if (code === 'network') {
-          showSendPop('Speech service unreachable — check connection or type instead');
-        } else if (code === 'no-speech') {
-          showSendPop('No speech heard — tap mic and try again');
-        } else {
-          showSendPop('Voice input failed — tap mic and try again');
-        }
-      });
-      return rec;
+    const MAX_RECORD_MS = 30000; // matches server body cap
+
+    const stopRecordingTracks = () => {
+      if (mediaStream) {
+        try { mediaStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        mediaStream = null;
+      }
     };
 
-    // Watchdog: mobile browsers occasionally never fire end/error after
-    // start() (audio focus loss, app switch). If no event arrives within
-    // 12s of starting, end the session ourselves so the UI recovers.
     const clearSessionGuard = () => {
       if (sessionGuard) {
         clearTimeout(sessionGuard);
         sessionGuard = null;
       }
     };
-    const armSessionGuard = (rec) => {
+
+    const transcribeBlob = async (blob) => {
+      const res = await fetch('/api/twin-voice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/octet-stream' },
+        body: blob
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.text) return data.text;
+      throw new Error(data.error || 'Transcription failed — try again');
+    };
+
+    const finishRecording = async () => {
       clearSessionGuard();
-      sessionGuard = setTimeout(() => {
-        try { rec.stop(); } catch { /* ignore */ }
-        // If stop() also never fires, hard-reset the UI
-        setTimeout(() => {
-          if (isListening) {
-            setListeningState(false, true);
-            inputField.placeholder = defaultPlaceholder;
-            recognition = null;
-            showSendPop('Voice timed out — tap mic and try again');
+      const elapsed = Date.now() - recordStartedAt;
+      const recorder = mediaRecorder;
+      mediaRecorder = null;
+
+      if (!recorder || elapsed < 400) {
+        // Too-short tap: treat as cancelled, no error noise
+        stopRecordingTracks();
+        setListeningState(false);
+        return;
+      }
+
+      setListeningState(false, true);
+      inputField.placeholder = 'Transcribing...';
+
+      const done = await new Promise((resolve) => {
+        recorder.onstop = async () => {
+          stopRecordingTracks();
+          const blob = new Blob(recordChunks, { type: recorder.mimeType || 'audio/webm' });
+          recordChunks = [];
+          if (blob.size < 1200) {
+            resolve(null);
+            return;
           }
-        }, 600);
-      }, 12000);
+          try {
+            resolve(await transcribeBlob(blob));
+          } catch (err) {
+            resolve({ error: err.message });
+          }
+        };
+        try { recorder.stop(); } catch { resolve(null); }
+      });
+
+      if (done && typeof done === 'string') {
+        const spoken = done.trim().slice(0, 300);
+        if (spoken && !twin.isProcessing) {
+          voiceReplyPending = true;
+          inputField.placeholder = defaultPlaceholder;
+          twin.ask(spoken);
+          return;
+        }
+      }
+      inputField.placeholder = defaultPlaceholder;
+      if (done && typeof done === 'object' && done.error) {
+        showSendPop(done.error);
+      }
     };
 
     const startListening = async () => {
       if (isListening || twin.isProcessing) return;
-      if (speechNeedsHttps) {
-        setExpanded(true);
-        showSendPop('Voice needs HTTPS — try it on the live https://yassinr.me');
-        return;
-      }
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
-      // NO getUserMedia probe here. History: the probe was added because
-      // SpeechRecognition failed with 'not-allowed' without ever
-      // prompting — but that was caused by the Permissions-Policy
-      // microphone=() header (fixed in _headers), not by missing
-      // prompting. On https, SpeechRecognition requests mic permission
-      // and captures audio entirely on its own; a parallel getUserMedia
-      // cycle only races it for the device (probe opens/closes →
-      // recognition grabs a half-closed device → captures for a split
-      // second → dies). From here, recognition handles everything.
-      recognition = createRecognition();
       try {
-        setListeningState(true);
-        recognition.start();
-        armSessionGuard(recognition);
-      } catch {
-        clearSessionGuard();
-        setListeningState(false);
-        recognition = null;
-        showSendPop('Unable to start mic — check browser permissions');
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        setListeningState(false, true);
+        inputField.placeholder = defaultPlaceholder;
+        const name = err?.name || '';
+        if (name === 'NotFoundError' || name === 'DevicesNotFoundError') {
+          showSendPop('No microphone detected on this device');
+        } else {
+          showSendPop('Mic permission denied — allow it in the browser bar');
+        }
+        return;
       }
+      try {
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : '';
+        mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+      } catch {
+        stopRecordingTracks();
+        setListeningState(false, true);
+        inputField.placeholder = defaultPlaceholder;
+        showSendPop('Voice recording unsupported on this browser — type instead');
+        return;
+      }
+      recordChunks = [];
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size) recordChunks.push(e.data);
+      };
+      recordStartedAt = Date.now();
+      try {
+        mediaRecorder.start(250);
+      } catch {
+        stopRecordingTracks();
+        setListeningState(false, true);
+        inputField.placeholder = defaultPlaceholder;
+        showSendPop('Unable to start mic — check browser permissions');
+        return;
+      }
+      setListeningState(true);
+      // Hard stop at 30s so a forgotten mic can never grow unbounded
+      clearSessionGuard();
+      sessionGuard = setTimeout(() => {
+        if (isListening) finishRecording();
+      }, MAX_RECORD_MS);
     };
 
     const stopListening = () => {
-      if (!isListening || !recognition) return;
-      try { recognition.stop(); } catch { setListeningState(false); }
+      if (!isListening) return;
+      finishRecording();
     };
 
     micBtn.addEventListener('click', (e) => {
