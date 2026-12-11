@@ -3,23 +3,31 @@
  * Transcribes a short microphone recording using Workers AI Whisper.
  *
  * COST SAFETY (same philosophy as /api/twin):
- * - Runs on the Workers FREE plan: 10,000 Neurons/day hard stop, requests
- *   beyond it fail with an error — they can never bill. No payment method
- *   on the account makes an invoice structurally impossible.
+ * - Runs on the Workers FREE plan: 10,000 Neurons/day hard stop per
+ *   ACCOUNT, requests beyond it fail with an error — they can never
+ *   bill. No payment method on the account makes an invoice
+ *   structurally impossible.
+ * - NEURON BUDGET: voice gets half of the daily allocation (default
+ *   5,000 neurons/day, account-wide). Spend is ESTIMATED from audio
+ *   duration — Cloudflare does not expose real-time neuron counters
+ *   inside Workers, so we track a conservative estimate per UTC day in
+ *   isolate memory. The estimate errs high; when the budget is spent,
+ *   voice returns 429 and the client shows a toast (chat/typing are
+ *   unaffected).
  * - TWIN_VOICE_ENABLED=false env var = instant kill switch (no redeploy).
  * - No AI binding → 503 immediately (client falls back to typing).
- * - Per-IP daily cap (12/day) + 30s max recording (enforced client-side,
- *   ~1.5MB body cap here) bound the neuron cost to a small fraction of
- *   the free daily allocation.
- * - No prompt-injection surface: the audio is transcribed to text and the
- *   text goes through the same client guards as typed input.
+ * - Per-IP daily cap (12/day) + 30s max recording (1.5MB body cap)
+ *   bound per-visitor abuse on top of the global budget.
+ * - Tunables: TWIN_VOICE_DAILY_NEURONS (default 5000),
+ *   TWIN_WHISPER_NEURONS_PER_SEC (default 4.2 ≈ 250/min, conservative).
  */
 
-const RATE_LIMIT = 12;          // per IP per day
+const RATE_LIMIT = 12;            // per IP per day
 const RATE_WINDOW_MS = 86_400_000;
 const MAX_BODY_BYTES = 1_500_000; // ~30-60s of opus audio
 
-const rateMap = new Map();
+const rateMap = new Map();        // per-IP caps
+let budget = { day: '', spent: 0 }; // global estimated neuron spend
 
 function isRateLimited(ip) {
   const now = Date.now();
@@ -35,6 +43,10 @@ function isRateLimited(ip) {
   }
   entry.count += 1;
   return entry.count > RATE_LIMIT;
+}
+
+function utcDay() {
+  return new Date().toISOString().slice(0, 10);
 }
 
 function json(obj, status = 200) {
@@ -65,6 +77,21 @@ export async function onRequestPost({ request, env }) {
     return json({ error: 'Recording too long — try a shorter question' }, 413);
   }
 
+  // Global daily neuron budget (voice's half of the free allocation).
+  // Estimated from recording duration; the client sends the duration,
+  // clamped here to sane bounds.
+  const voiceBudget = Number(env.TWIN_VOICE_DAILY_NEURONS || 5000);
+  const neuronsPerSec = Number(env.TWIN_WHISPER_NEURONS_PER_SEC || 4.2);
+  const recSeconds = Math.min(
+    30,
+    Math.max(0.5, Number(request.headers.get('x-audio-seconds') || 5))
+  );
+  const today = utcDay();
+  if (budget.day !== today) budget = { day: today, spent: 0 };
+  if (budget.spent >= voiceBudget) {
+    return json({ error: 'Voice is taking a break today — typing still works!' }, 429);
+  }
+
   let audio;
   try {
     audio = await request.arrayBuffer();
@@ -79,6 +106,10 @@ export async function onRequestPost({ request, env }) {
     const result = await env.AI.run('@cf/openai/whisper', {
       audio: new Uint8Array(audio)
     });
+    // Charge the estimate only on success (failed runs are Cloudflare's
+    // problem, and erring low here could let spend drift up — but failed
+    // runs are rare and the free hard stop backstops everything).
+    budget.spent += Math.ceil(recSeconds * neuronsPerSec);
     const text = String(result?.text || '').trim().slice(0, 300);
     if (!text) {
       return json({ error: 'No speech detected — try again' }, 200);

@@ -344,9 +344,13 @@ export function initTwinDock({ avatar }) {
     };
 
     const transcribeBlob = async (blob) => {
+      const seconds = Math.min(30, Math.max(0.5, (Date.now() - recordStartedAt) / 1000));
       const res = await fetch('/api/twin-voice', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/octet-stream' },
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Audio-Seconds': String(Math.round(seconds * 10) / 10)
+        },
         body: blob
       });
       const data = await res.json().catch(() => ({}));
