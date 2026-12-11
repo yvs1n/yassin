@@ -326,31 +326,15 @@ export function initTwinDock({ avatar }) {
       }
     };
 
-    // Toast anchored above the MIC button. Appended to the dock WRAPPER
-    // (not the form) because .twin-drawer-inner has overflow:hidden and
-    // would clip anything popping above the input. Coordinates are then
-    // computed relative to the wrapper.
+    // Voice failure message: shows IN THE CHATBOX — placeholder swaps to
+    // the message for a few seconds, then restores the default. (The
+    // floating toast variant was rejected; the input bar is the message.)
     const showMicPop = (msg) => {
-      let pop = document.getElementById('twin-mic-pop');
-      if (!pop) {
-        pop = document.createElement('div');
-        pop.id = 'twin-mic-pop';
-        pop.className = 'twin-send-pop';
-        pop.setAttribute('role', 'status');
-        dockWrapper.appendChild(pop);
-      }
-      const micRect = micBtn.getBoundingClientRect();
-      const wrapRect = dockWrapper.getBoundingClientRect();
-      // Right offset from the wrapper's right edge to the mic's center
-      const micCenterFromWrapperRight = wrapRect.right - (micRect.left + micRect.width / 2);
-      pop.style.right = `${Math.max(0, micCenterFromWrapperRight - 30)}px`; // -30: roughly center the 60px arrow zone over the mic
-      pop.style.setProperty('--pop-arrow-right', '24px');
-      pop.textContent = msg;
-      pop.classList.remove('is-visible');
-      void pop.offsetWidth;
-      pop.classList.add('is-visible');
+      inputField.placeholder = msg;
       clearTimeout(statusNoticeTimer);
-      statusNoticeTimer = setTimeout(() => pop.classList.remove('is-visible'), 3200);
+      statusNoticeTimer = setTimeout(() => {
+        if (!isListening) inputField.placeholder = defaultPlaceholder;
+      }, 4000);
     };
 
     // ── Native speech path (mobile) ──

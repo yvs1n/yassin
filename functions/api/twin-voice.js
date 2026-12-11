@@ -103,10 +103,11 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    // ponytail: Uint8Array is the documented working pattern for
-    // @cf/openai/whisper binary input; ArrayBuffer variant failed here.
+    // ponytail: Blob is the documented binary input (Cloudflare's own
+    // whisper tutorial passes formData files through). Uint8Array and
+    // ArrayBuffer both got JSON-serialized into objects -> error 8006.
     const result = await env.AI.run('@cf/openai/whisper', {
-      audio: new Uint8Array(audio)
+      audio: new Blob([audio], { type: 'audio/webm' })
     });
     // Charge the estimate only on success (failed runs are Cloudflare's
     // problem, and erring low here could let spend drift up — but failed
