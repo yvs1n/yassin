@@ -4,7 +4,7 @@
  * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=46';
+import { TwinAgent } from './twin-agent.js?v=47';
 
 function escapeHtml(str) {
   return str
@@ -33,6 +33,9 @@ export function initTwinDock({ avatar }) {
   let recognition = null;
   let isListening = false;
   let statusNoticeTimer = null;
+  // Guard rails: per-question min gap + rolling 5-per-30s rate limit
+  let lastAskAt = 0;
+  let askTimestamps = [];
 
   function showInputNotice(msg) {
     clearTimeout(statusNoticeTimer);
@@ -221,6 +224,24 @@ export function initTwinDock({ avatar }) {
     stopSpeechOutput();
     const query = inputField.value.trim();
     if (!query || twin.isProcessing) return;
+    // Guard rail: basic length + rate limiting (client side; the server
+    // enforces its own caps when the Workers AI endpoint is live)
+    if (query.length > 300) {
+      showInputNotice('Question too long — keep it under 300 characters');
+      return;
+    }
+    const now = Date.now();
+    if (now - lastAskAt < 1200) {
+      showInputNotice('One moment — still answering the last question');
+      return;
+    }
+    if (askTimestamps.length >= 5 && now - askTimestamps[0] < 30000) {
+      showInputNotice('Slow down a little — try again in a few seconds');
+      return;
+    }
+    lastAskAt = now;
+    askTimestamps.push(now);
+    askTimestamps = askTimestamps.filter((t) => now - t < 30000);
     inputField.value = '';
     twin.ask(query);
   });

@@ -158,7 +158,13 @@ document.addEventListener('DOMContentLoaded', function () {
             startCursor();
             if (!newSrc) {
                 activeProjectSrc = null;
-                gsap.to(cursorImgContainer, { opacity: 0, scale: 0.3, duration: 0.4, ease: "power2.in", overwrite: true });
+                // During a panel transition, hide instantly — a 0.4s fade
+                // floats above the black curtain sweep and looks like a bug.
+                if (document.body.classList.contains('is-transitioning')) {
+                    gsap.set(cursorImgContainer, { opacity: 0, scale: 0.3 });
+                } else {
+                    gsap.to(cursorImgContainer, { opacity: 0, scale: 0.3, duration: 0.4, ease: "power2.in", overwrite: true });
+                }
                 if (cursorDot) cursorDot.classList.remove('img-active');
                 return;
             }
@@ -490,7 +496,7 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
     }
 
     isAnimating = true;
-    navigationCooldownUntil = now + 540;
+    navigationCooldownUntil = now + 480;
     document.body.classList.add('is-transitioning');
 
     const title = sectionTitles[index] || "LOADING";
@@ -508,13 +514,22 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         curtainText.style.fontSize = "";
     }
 
+    /* CONCEPT MOTION SPEC (§07): 220ms in/220ms out, power3.inOut, no
+       stroke-draw text effect — the curtain is a quiet wipe, not a show. */
     const enterY = direction === 1 ? 100 : -100;
     const exitY = direction === 1 ? -100 : 100;
 
-    gsap.set(curtainText, { strokeDashoffset: 2000, strokeDasharray: 2000, fill: "transparent" });
+    // Kill any lingering preview fade the instant the curtain starts moving
+    if (typeof window.setProjectPreview === 'function') {
+        window.setProjectPreview(null);
+    }
+    gsap.set('.cursor-img-container', { opacity: 0 });
+
+    gsap.set(curtainText, { opacity: 0, fill: "var(--secondary)" });
     gsap.set(curtain, { display: "flex", yPercent: enterY, y: 0, opacity: 1, force3D: true });
 
     const tl = gsap.timeline({
+        defaults: { ease: "power3.inOut" },
         onComplete: () => {
             isAnimating = false;
             currentIndex = index;
@@ -526,9 +541,8 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         }
     });
 
-    tl.to(curtain, { yPercent: 0, duration: 0.24, ease: "power3.inOut", force3D: true }, 0)
-      .to(curtainText, { strokeDashoffset: 0, duration: 0.28, ease: "power2.inOut" }, 0.08)
-      .to(curtainText, { fill: "var(--secondary)", duration: 0.12, ease: "power2.out" }, 0.26)
+    tl.to(curtain, { yPercent: 0, duration: 0.22, force3D: true }, 0)
+      .to(curtainText, { opacity: 1, duration: 0.16, ease: "power2.out" }, 0.10)
       .add(() => {
           syncActiveNav(index);
 
@@ -539,12 +553,14 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
           nextPanel.scrollTop = targetScroll;
           panelScrollPositions[index] = targetScroll;
       })
-      .to(curtain, { yPercent: exitY, duration: 0.24, ease: "power3.inOut", force3D: true }, "+=0.04")
+      .to(curtain, { yPercent: exitY, duration: 0.22, force3D: true }, "+=0.10")
+      .to(curtainText, { opacity: 0, duration: 0.12, ease: "power2.in" }, "<")
       .add(() => {
           if (index > 0 && nextPanel.scrollTop === 0) {
               animatePanelEntrance(nextPanel, direction);
           }
-      }, "-=0.16")
+      }, "-=0.14")
+      .set(curtainText, { opacity: 0 })
       .set(curtain, { display: "none" });
 }
 
@@ -727,7 +743,7 @@ if (contactForm) {
         submitBtn.classList.add('submitting-btn');
         
         const formData = new FormData(contactForm);
-        
+
         try {
             const response = await fetch(contactForm.action, {
                 method: 'POST',

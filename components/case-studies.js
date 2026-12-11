@@ -407,7 +407,7 @@ export function initCaseStudies() {
         <a href="${study.primaryUrl}" target="_blank" rel="noopener" class="flagship-btn primary">${study.primaryLabel} ↗</a>
         ${
           study.secondaryUrl
-            ? `<a href="${study.secondaryUrl}" target="_blank" rel="noopener" class="flagship-btn secondary">${study.secondaryLabel}</a>`
+            ? `<a href="${study.secondaryUrl}" target="_blank" rel="noopener" class="flagship-btn secondary"><span>${study.secondaryLabel}</span></a>`
             : ''
         }
       </div>
