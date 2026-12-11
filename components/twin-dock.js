@@ -347,7 +347,6 @@ export function initTwinDock({ avatar }) {
         showSendPop('Unable to start mic — check browser permissions');
       }
     };
-    };
 
     const stopListening = () => {
       if (!isListening) return;
