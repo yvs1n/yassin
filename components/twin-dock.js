@@ -33,7 +33,6 @@ export function initTwinDock({ avatar }) {
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let recognition = null;
   let isListening = false;
-  let micStream = null; // getUserMedia capture, released when recognition ends
   let statusNoticeTimer = null;
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
   let lastAskAt = 0;
@@ -322,15 +321,18 @@ export function initTwinDock({ avatar }) {
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
-      // Ask for mic permission explicitly first: getUserMedia is what
-      // triggers the browser's permission prompt. recognition.start()
-      // alone can fail with 'not-allowed' without ever prompting (e.g.
-      // when the speech service denies access pre-prompt).
-      let stream = null;
+      // Step 1 — permission: getUserMedia is what reliably triggers the
+      // browser's mic permission prompt (recognition.start() alone can
+      // fail with 'not-allowed' without ever prompting).
+      // Step 2 — release BEFORE recognition starts: Web Speech API runs
+      // its own audio capture. Holding a parallel getUserMedia stream
+      // makes recognition start successfully but receive no audio
+      // ("nothing gets detected"), so the probe stream must be closed
+      // first. Permission stays granted after the probe stops.
       try {
         if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
-          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-          micStream = stream;
+          const probe = await navigator.mediaDevices.getUserMedia({ audio: true });
+          try { probe.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
         }
       } catch {
         setListeningState(false, true);
@@ -344,11 +346,7 @@ export function initTwinDock({ avatar }) {
         setListeningState(false);
         showSendPop('Unable to start mic — check browser permissions');
       }
-      // NOTE: the getUserMedia stream is deliberately NOT stopped here.
-      // Releasing the tracks right after recognition.start() cuts the
-      // audio pipeline on some browsers (Chrome can route the speech
-      // capture through it), which silenced all input. The stream is
-      // released when recognition ends or errors (see listeners below).
+    };
     };
 
     const stopListening = () => {
@@ -365,12 +363,6 @@ export function initTwinDock({ avatar }) {
     });
 
     recognition.addEventListener('end', () => {
-      // Release the getUserMedia capture now that recognition is done —
-      // the browser mic indicator turns off with it.
-      if (micStream) {
-        try { micStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
-        micStream = null;
-      }
       const spoken = inputField.value.trim();
       setListeningState(false);
       if (spoken && !twin.isProcessing) {
@@ -384,10 +376,6 @@ export function initTwinDock({ avatar }) {
       const code = ev?.error || 'unknown';
       hadRecError = true;
       setListeningState(false, true);
-      if (micStream) {
-        try { micStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
-        micStream = null;
-      }
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         showSendPop('Speech blocked by browser/mic permission — type instead');
       } else if (code === 'audio-capture') {
