@@ -316,8 +316,22 @@ export function initTwinDock({ avatar }) {
       }
     };
 
+    // Chrome's Web Speech API streams audio to Google's speech servers
+    // and only does so from a secure (https) origin — plain http on
+    // localhost/127.0.0.1 always fails with a 'network' error no matter
+    // what the page does. Detect that case upfront so the visitor gets
+    // the true reason instead of a generic failure.
+    const speechNeedsHttps =
+      window.location.protocol === 'http:' &&
+      ['localhost', '127.0.0.1', ''].includes(window.location.hostname);
+
     const startListening = async () => {
       if (isListening || twin.isProcessing) return;
+      if (speechNeedsHttps) {
+        setExpanded(true);
+        showSendPop('Voice needs HTTPS — try it on the live https://yassinr.me');
+        return;
+      }
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
@@ -380,7 +394,7 @@ export function initTwinDock({ avatar }) {
       } else if (code === 'audio-capture') {
         showSendPop('No microphone detected on this device');
       } else if (code === 'network') {
-        showSendPop('Browser speech service unavailable — type instead');
+        showSendPop('Speech service unreachable — check connection or type instead');
       } else if (code === 'no-speech') {
         showSendPop('No speech heard — tap mic and try again');
       }
