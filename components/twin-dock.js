@@ -311,7 +311,10 @@ export function initTwinDock({ avatar }) {
         hadRecError = false;
         clearTimeout(statusNoticeTimer);
         inputField.placeholder = 'Listening... speak now (tap mic to stop)';
-      } else if (!keepPlaceholder && !hadRecError) {
+      } else if (!keepPlaceholder) {
+        // Errors pass keepPlaceholder=true but still restore the prompt
+        // right after (the error handler does it explicitly), so the
+        // "Listening..." placeholder can never get stuck.
         inputField.placeholder = defaultPlaceholder;
       }
     };
@@ -389,6 +392,10 @@ export function initTwinDock({ avatar }) {
       const code = ev?.error || 'unknown';
       hadRecError = true;
       setListeningState(false, true);
+      // The failure message travels via the send-button toast, so the
+      // input placeholder must always return to the normal prompt —
+      // never leave "Listening..." stuck in the bar.
+      inputField.placeholder = defaultPlaceholder;
       if (code === 'not-allowed' || code === 'service-not-allowed') {
         showSendPop('Speech blocked by browser/mic permission — type instead');
       } else if (code === 'audio-capture') {
