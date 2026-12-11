@@ -450,8 +450,9 @@ body.panel-reading #neural-canvas {
 
 .scroll-line {
     width: 1px;
-    height: 40px;
-    background: linear-gradient(to bottom, transparent, var(--secondary));
+    height: 38px;
+    margin-left: 4.5px;
+    background: rgb(255 255 255 / 0.14);
     position: relative;
     overflow: hidden;
 }
@@ -459,32 +460,36 @@ body.panel-reading #neural-canvas {
 .scroll-line::after {
     content: '';
     position: absolute;
-    top: -100%;
+    top: 0;
     left: 0;
     width: 100%;
-    height: 100%;
-    background: var(--primary);
-    animation: scrollLine 1.8s ease-in-out infinite;
+    height: 14px;
+    background: linear-gradient(to bottom, transparent, var(--primary));
+    animation: scrollLine 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
+    will-change: transform, opacity;
 }
 
 @keyframes scrollLine {
-    0% { top: -100%; }
-    100% { top: 100%; }
+    0% { transform: translateY(-14px); opacity: 0; }
+    25% { opacity: 1; }
+    80% { opacity: 0.9; }
+    100% { transform: translateY(38px); opacity: 0; }
 }
 
 .scroll-arrow {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
     border-right: 1px solid var(--secondary);
     border-bottom: 1px solid var(--secondary);
     transform: rotate(45deg);
-    animation: bounceArrow 1.8s ease-in-out infinite;
+    animation: bounceArrow 1.8s cubic-bezier(0.45, 0, 0.55, 1) infinite;
     margin-top: -4px;
+    margin-left: 0.5px;
 }
 
 @keyframes bounceArrow {
-    0%, 100% { transform: rotate(45deg) translate(0, 0); opacity: 0.4; }
-    50% { transform: rotate(45deg) translate(3px, 3px); opacity: 1; }
+    0%, 100% { transform: rotate(45deg) translate(0, 0); opacity: 0.45; }
+    50% { transform: rotate(45deg) translate(2px, 2px); opacity: 1; }
 }
 
 /* Panels */
@@ -504,7 +509,6 @@ body.panel-reading #neural-canvas {
     border-top: 1px solid var(--border);
     -ms-overflow-style: none;
     scrollbar-width: none;
-    transition: opacity 0.4s ease; /* Subtle fade for smooth hiding */
 }
 
 .panel.active {
@@ -1460,21 +1464,21 @@ body.panel-reading #neural-canvas {
 .modal-overlay {
     position: fixed;
     inset: 0;
-    background: rgb(5 5 8 / 0.84);
+    background: rgb(5 5 8 / 0.88);
     z-index: 10002;
     display: flex;
     align-items: center;
     justify-content: center;
     padding: 1.25rem;
     opacity: 0;
+    visibility: hidden;
     pointer-events: none;
-    transition: opacity 0.3s ease;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
+    transition: opacity 0.18s ease, visibility 0.18s ease;
 }
 
 .modal-overlay.active {
     opacity: 1;
+    visibility: visible;
     pointer-events: all;
 }
 
@@ -2047,12 +2051,11 @@ body.is-transitioning {
 }
 
 .success-content {
-    background: rgba(10, 10, 10, 0.95) !important;
+    background: var(--surface) !important;
     border: 1px solid var(--border);
     border-radius: var(--radius-card);
-    transform: scale(0.9);
-    transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-    backdrop-filter: blur(20px);
+    transform: scale(0.96);
+    transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 #success-modal.active .success-content {
