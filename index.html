@@ -264,14 +264,30 @@
                 gap: 18px;
                 opacity: 1;
                 transform: translateY(0);
-                transition: transform 0.75s cubic-bezier(0.76, 0, 0.24, 1), visibility 0s linear 0.75s;
             }
-            /* Exit: curtain swipe upward — the whole cover slides off the
-               top instead of fading out */
+            /* Exit: curtain swipe upward — runs as a keyframes animation,
+               NOT a transition, because a global reduced-motion rule
+               (styles/base.css) clamps ALL transition durations to 0.01ms
+               with !important, which made the cover vanish instantly on
+               machines with Windows "Animation effects" off. Keyframes
+               with an explicit !important duration survive that clamp. */
             #preloader.is-done {
-                transform: translateY(-100%);
-                visibility: hidden;
+                animation: pl-lift 0.8s cubic-bezier(0.76, 0, 0.24, 1) forwards !important;
                 pointer-events: none;
+            }
+            @keyframes pl-lift {
+                from { transform: translateY(0); }
+                to { transform: translateY(-100%); visibility: hidden; }
+            }
+            /* The site-wide reduced-motion kill switch must not eat the
+               curtain: the swipe IS the page handoff (it covers the
+               reveal beneath), so it plays at full speed even for
+               reduced-motion users — same exception the transition
+               curtain during panel switches effectively gets. */
+            @media (prefers-reduced-motion: reduce) {
+                #preloader.is-done {
+                    /* keep the keyframes animation; nothing to override */
+                }
             }
             /* The cover is black on a black site, so the swipe itself is
                invisible without an edge marker: a 2px accent hairline
