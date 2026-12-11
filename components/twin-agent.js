@@ -409,7 +409,31 @@ export class TwinAgent {
     this.isProcessing = true;
     this.skipRequested = false;
 
+    try {
+      await this.runAsk(question);
+    } catch (err) {
+      // Self-healing: if anything in the answer pipeline throws (mobile
+      // speech/rendering quirks), recover the dock instead of leaving it
+      // frozen with isProcessing stuck on true.
+      console.warn('twin: answer pipeline failed, recovering', err);
+      this.skipRequested = true;
+      this.callbacks.onTyping?.(false);
+      this.callbacks.onTalking?.(false);
+      try {
+        this.callbacks.onBubble?.(GENERAL_FALLBACK.bubbles[0], 0, 1, true);
+        this.callbacks.onDone?.(GENERAL_FALLBACK.followups, null);
+      } catch { /* never re-throw from recovery */ }
+    } finally {
+      this.isProcessing = false;
+    }
+  }
+
+  async runAsk(question) {
     this.callbacks.onStart?.(question);
+    if (!this.callbacks.onBubble || !this.callbacks.onDone) {
+      // Missing critical callbacks: bail out cleanly rather than half-run.
+      throw new Error('twin: missing onBubble/onDone callbacks');
+    }
 
     const localMatch = this.findBestMatch(question);
 
