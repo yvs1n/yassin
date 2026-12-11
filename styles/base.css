@@ -1,16 +1,23 @@
 ﻿:root {
-    --bg: oklch(0.105 0.005 260);
-    --surface: oklch(0.145 0.007 260);
-    --surface-raised: oklch(0.185 0.009 260);
-    --primary: oklch(0.97 0 0);
-    --secondary: oklch(0.68 0.008 260);
-    --accent: oklch(0.72 0.13 240);
-    --signal-ok: oklch(0.75 0.16 155);
-    --border: rgb(255 255 255 / 0.11);
+    /* ═══ CONCEPT TOKENS — Apple restraint × Google editorial ═══
+       Contract (see portfolio-concept/index.html §08):
+       · Color: near-black bg, #f5f5f7 text, 62% white body, one blue
+         accent reserved for wayfinding, hairlines instead of boxes
+       · Space: 8-pt rhythm, generous section padding, 60–62ch text
+       · Shape: pills for interactive, 16px cards, square + hairline elsewhere
+       · Motion: 180–240ms, ease-out, ≤8px settle, none under reduced-motion */
+    --bg: #050505;
+    --surface: #0d0d0f;
+    --surface-raised: #121215;
+    --primary: #f5f5f7;
+    --secondary: rgb(235 235 245 / 0.62);
+    --accent: #5b9dff; /* wayfinding only: index numbers, focus, active */
+    --signal-ok: #34d399;
+    --border: rgb(255 255 255 / 0.10);
     --border-hover: rgb(255 255 255 / 0.28);
-    --radius-card: 12px;
-    --radius-md: 8px;
-    --radius-sm: 6px;
+    --radius-card: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
     --radius-pill: 999px;
     --font-heading: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
@@ -293,17 +300,25 @@ body.is-neural-ready.panel-reading #neural-canvas {
 
 #sticky-nav .nav-link.active {
     color: var(--primary);
-    text-shadow: 0 0 12px oklch(0.72 0.13 240 / 0.35);
+    text-shadow: 0 0 12px rgb(91 157 255 / 0.35);
 }
 
 #sticky-nav .nav-link.active::after {
     content: '';
     position: absolute;
-    right: -8px;
-    top: 50%;
-    transform: translateY(-50%);
-    width: 3px;
-    height: 14px;
+    /* Mobile-style underline, rotated into the nav's orientation.
+       The link is vertical-rl flipped 180deg, so the reading-"under"
+       side of the word (where an underline sits) is the local LEFT
+       edge — which appears on the visual right of the word, exactly
+       where the mobile underline lands if you turn it 90°. Pinned to
+       the local left, spanning the full word, 4px off the glyphs. */
+    left: -3px;
+    right: auto;
+    top: 0;
+    bottom: 0;
+    height: auto;
+    width: 2px;
+    transform: none;
     border-radius: 999px;
     background: var(--accent);
 }
@@ -314,6 +329,16 @@ body.is-neural-ready.panel-reading #neural-canvas {
     max-width: 1400px;
     margin: 0 auto;
     padding: 0 4vw 0 max(9vw, 110px);
+}
+
+/* ═══ ONE LEFT LINE RULE (titles only) ═══════════════════════════
+   Section headings and their lead text share the same left edge.
+   Everything else keeps its original indentation. */
+.timeline-row,
+.project-row,
+.flagship-row {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
 }
 
 /* Typography Basics */
@@ -328,6 +353,16 @@ body.is-neural-ready.panel-reading #neural-canvas {
     border-bottom: 1px solid var(--border);
     padding-bottom: 1.4rem;
     margin-bottom: 2.5rem;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 2rem;
+}
+
+/* Title text sits on the container's inner edge; the index number
+   floats to the far right of the same line. */
+.section-heading-text {
+    flex: 1 1 auto;
 }
 
 .section-num {
@@ -336,8 +371,8 @@ body.is-neural-ready.panel-reading #neural-canvas {
     font-weight: 500;
     letter-spacing: 0.06em;
     color: var(--accent);
-    margin-right: 0.9rem;
-    vertical-align: 0.35em;
+    flex: 0 0 auto;
+    order: 2;
 }
 
 /* Reveal Masks for GSAP Animations */
@@ -659,6 +694,9 @@ body.is-neural-ready.panel-reading #neural-canvas {
     margin-bottom: 4rem;
 }
 
+/* The last timeline row's own border-bottom acts as the divider before
+   the next sub-section — no extra full-width rule needed. */
+
 .timeline-row {
     display: grid;
     grid-template-columns: minmax(145px, 1fr) minmax(220px, 2fr) 3fr;
@@ -675,7 +713,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
     position: absolute;
     inset: 2px 0;
     border-radius: var(--radius-card);
-    background: rgb(255 255 255 / 0.036);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.065);
     transform: scaleY(0);
     transform-origin: var(--wipe-origin, top);
@@ -730,7 +768,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .highlight-link {
     color: var(--primary);
     text-decoration: underline;
-    text-decoration-color: oklch(0.72 0.13 240 / 0.65);
+    text-decoration-color: rgb(91 157 255 / 0.65);
     text-underline-offset: 3px;
     opacity: 0.9;
 }
@@ -788,15 +826,46 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .project-row-year-meta {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
     gap: 1.5rem;
     position: relative;
     z-index: 2;
 }
 
+/* Row meta is a fixed 3-track grid: [GitHub icon] [Case study] [Year].
+   Every row renders all three tracks (the icon track stays reserved even
+   when a project has no repo link) so Case Study and Year line up
+   perfectly down the list. */
+.project-row-year-meta {
+    display: grid;
+    grid-template-columns: 18px auto 4ch;
+    column-gap: 1.5rem;
+    align-items: center;
+    justify-content: end;
+    position: relative;
+    z-index: 2;
+}
+
+.project-row-year-meta .github-subtle-link {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.project-row-year-meta .case-study-pill {
+    grid-column: 2;
+    grid-row: 1;
+}
+
+.project-row-year-meta .project-row-year {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: left;
+}
+
 .github-subtle-link {
     color: var(--secondary);
-    opacity: 0.45;
-    transition: all 0.25s ease;
+    opacity: 0.55;
+    transition: opacity 0.25s ease, color 0.25s ease;
     display: flex;
     align-items: center;
 }
@@ -804,7 +873,6 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .github-subtle-link:hover {
     opacity: 1;
     color: var(--primary);
-    transform: scale(1.08);
 }
 
 .project-row::before {
@@ -812,7 +880,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
     position: absolute;
     inset: 2px 0;
     border-radius: var(--radius-card);
-    background: rgb(255 255 255 / 0.036);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.065);
     transform: scaleY(0);
     transform-origin: var(--wipe-origin, top);
@@ -859,6 +927,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
     margin-top: 0.85rem;
     margin-bottom: 3.25rem;
     line-height: 1.65;
+    padding-left: 1.5rem;
 }
 
 /* Flagship Featured Rows (Scaled Unified Row Language) */
@@ -866,7 +935,6 @@ body.is-neural-ready.panel-reading #neural-canvas {
     display: flex;
     flex-direction: column;
     margin-bottom: 3.5rem;
-    border-top: 1px solid rgb(255 255 255 / 0.08);
 }
 
 .flagship-row {
@@ -881,7 +949,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
     position: absolute;
     inset: 2px 0;
     border-radius: var(--radius-card);
-    background: rgb(255 255 255 / 0.036);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.07);
     transform: scaleY(0);
     transform-origin: var(--wipe-origin, top);
@@ -989,7 +1057,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .flagship-specs-inline {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.35rem 0;
+    gap: 0.35rem 1.1rem;
     font-family: var(--font-heading);
     font-size: 0.82rem;
     color: var(--secondary);
@@ -1002,12 +1070,6 @@ body.is-neural-ready.panel-reading #neural-canvas {
     align-items: center;
 }
 
-.flagship-specs-inline span:not(:last-child)::after {
-    content: '·';
-    margin: 0 0.7rem;
-    color: rgb(255 255 255 / 0.25);
-}
-
 .flagship-side {
     display: flex;
     flex-direction: column;
@@ -1016,15 +1078,34 @@ body.is-neural-ready.panel-reading #neural-canvas {
     gap: 1.15rem;
 }
 
+/* Tech stack spans its own right-aligned line */
 .flagship-tech-stack {
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 0.35rem 0;
+    gap: 0.35rem 1rem;
     font-family: var(--font-heading);
     font-size: 0.8rem;
     color: var(--secondary);
     line-height: 1.5;
+}
+
+/* One action line: [primary pill] [secondary links as a group].
+   The group wraps as a unit so secondary links always sit on one line,
+   vertically centered against the pill. */
+.flagship-actions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.75rem;
+}
+
+.flagship-secondary-group {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.25rem;
 }
 
 .tech-tag {
@@ -1038,20 +1119,6 @@ body.is-neural-ready.panel-reading #neural-canvas {
     letter-spacing: 0;
 }
 
-.tech-tag:not(:last-child)::after {
-    content: '·';
-    margin: 0 0.55rem;
-    color: rgb(255 255 255 / 0.25);
-}
-
-.flagship-actions {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 0.35rem 0.75rem;
-}
-
 .flagship-btn {
     display: inline-flex;
     align-items: center;
@@ -1060,6 +1127,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
     font-family: var(--font-heading);
     font-size: 0.86rem;
     font-weight: 600;
+    line-height: 1.2;
     letter-spacing: 0;
     text-transform: none;
     border-radius: 999px;
@@ -1088,11 +1156,20 @@ body.is-neural-ready.panel-reading #neural-canvas {
     background: transparent;
     color: var(--secondary);
     border: 1px solid transparent;
-    padding: 0.6rem 0.35rem;
+    /* Kill the inherited pill radius so the hairline underline stays
+       straight (the rounded corners made it read as a weird smile) */
+    border-radius: 0;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+    /* Symmetric 2px padding: the hairline sits 2px under the text (same
+       as the footer email links) and the text centers against the pill */
+    padding: 2px 0.1rem;
+    line-height: 1.2;
+    transition: color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
 }
 
 .flagship-btn.secondary:hover {
-    color: var(--primary);
+    color: #ffffff;
+    border-bottom-color: var(--accent);
     background: transparent;
     transform: none;
 }
@@ -1104,9 +1181,9 @@ body.is-neural-ready.panel-reading #neural-canvas {
     justify-content: space-between;
     flex-wrap: wrap;
     gap: 1rem 1.5rem;
-    margin: 4rem 0 1.5rem 0;
-    padding-top: 2rem;
-    border-top: 1px solid var(--border);
+    margin: 3rem 0 1.5rem 0;
+    padding-top: 0;
+    border-top: none;
 }
 
 .projects-subheading.flagship-subheading {
@@ -1209,7 +1286,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .clean-list li:last-child { border-bottom: none; }
 
 .edu-ledger {
-    margin-bottom: 0;
+    margin-bottom: 3.5rem;
 }
 
 /* Top-Ruled Architectural Stack Matrix */
@@ -1221,13 +1298,12 @@ body.is-neural-ready.panel-reading #neural-canvas {
 }
 
 .stack-column {
-    border-top: 1px solid rgb(255 255 255 / 0.16);
-    padding-top: 1.35rem;
     display: flex;
     flex-direction: column;
     gap: 1rem;
 }
 
+/* Group head: small label with a full-width hairline under it */
 .stack-col-head {
     font-family: var(--font-heading);
     font-size: 0.9rem;
@@ -1236,14 +1312,29 @@ body.is-neural-ready.panel-reading #neural-canvas {
     text-transform: none;
     color: var(--primary);
     display: flex;
-    align-items: center;
-    gap: 0.55rem;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-bottom: 0.85rem;
+    border-bottom: 1px solid rgb(255 255 255 / 0.10);
+    margin-bottom: 0.25rem;
 }
 
+.stack-count {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 400;
+    color: rgb(255 255 255 / 0.30);
+    letter-spacing: 0.04em;
+}
+
+/* Pure-gap list: no separator characters at all, so nothing can ever
+   strand at a line break. Word-space rhythm keeps items readable. */
 .stack-pills {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.4rem 0;
+    align-content: flex-start;
+    gap: 0.45rem 1.1rem;
 }
 
 .stack-pill {
@@ -1254,15 +1345,9 @@ body.is-neural-ready.panel-reading #neural-canvas {
     border: 0;
     padding: 0;
     border-radius: 0;
-    line-height: 1.5;
+    line-height: 1.55;
     transition: color 0.2s ease;
     cursor: default;
-}
-
-.stack-pill:not(:last-child)::after {
-    content: '·';
-    margin: 0 0.6rem;
-    color: rgb(255 255 255 / 0.22);
 }
 
 .stack-pill:hover {
@@ -1308,6 +1393,17 @@ body.is-neural-ready.panel-reading #neural-canvas {
     line-height: 1.6;
 }
 
+/* Last item before each sub-section owns the hairline (its own
+   border-bottom). The title keeps a clear gap below that rule so the
+   hierarchy reads: [content] — rule — space — [next section title]. */
+.timeline-list {
+    margin-bottom: 3.5rem;
+}
+
+.timeline-list.edu-ledger {
+    margin-bottom: 3.5rem;
+}
+
 .sub-section-title {
     font-family: var(--font-heading);
     font-size: clamp(1.35rem, 2.2vw, 1.65rem);
@@ -1316,7 +1412,8 @@ body.is-neural-ready.panel-reading #neural-canvas {
     text-transform: none;
     letter-spacing: -0.025em;
     color: var(--primary);
-    margin-bottom: 1.35rem;
+    margin-top: 3.5rem;
+    margin-bottom: 1.5rem;
     border-left: 0;
     padding-left: 0;
 }
@@ -1449,7 +1546,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .footer-cta-pill:hover {
     background: #f2f2f2;
     transform: translateY(-1px);
-    box-shadow: 0 8px 24px oklch(0.72 0.13 240 / 0.2);
+    box-shadow: 0 8px 24px rgb(91 157 255 / 0.2);
 }
 
 .footer-nav-list {
@@ -1627,7 +1724,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .input-group input,
 .input-group textarea {
     width: 100%;
-    background: oklch(0.11 0.005 260);
+    background: #0b0b0d;
     border: 1px solid var(--border);
     color: var(--primary);
     padding: 0.82rem 0.95rem;
@@ -1646,7 +1743,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .input-group textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 3px oklch(0.72 0.13 240 / 0.15);
+    box-shadow: 0 0 0 3px rgb(91 157 255 / 0.15);
 }
 
 .contact-modal-footer {
@@ -1667,7 +1764,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .contact-direct-note a {
     color: var(--primary);
     text-decoration: underline;
-    text-decoration-color: oklch(0.72 0.13 240 / 0.65);
+    text-decoration-color: rgb(91 157 255 / 0.65);
     text-underline-offset: 3px;
 }
 
@@ -1694,7 +1791,7 @@ body.is-neural-ready.panel-reading #neural-canvas {
 .cursor-dot.active {
     width: 50px;
     height: 50px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgb(255 255 255 / 0.06);
     border: 1px solid rgba(255, 255, 255, 0.4);
 }
 
@@ -1777,6 +1874,8 @@ body.is-neural-ready.panel-reading #neural-canvas {
     #sticky-nav .nav-link.active::after {
         right: auto;
         left: 0;
+        margin-left: 0;
+        right: auto;
         top: auto;
         bottom: -6px;
         transform: none;
@@ -1815,7 +1914,6 @@ body.is-neural-ready.panel-reading #neural-canvas {
     }
     .section-num {
         font-size: 0.72rem;
-        margin-right: 0.65rem;
     }
     .hero { 
         padding: 0 6vw; 
@@ -1867,8 +1965,13 @@ body.is-neural-ready.panel-reading #neural-canvas {
         text-align: left;
     }
 
+    /* Mobile: side column keeps the simple stack */
     .flagship-tech-stack,
     .flagship-actions {
+        justify-content: flex-start;
+    }
+
+    .flagship-secondary-group {
         justify-content: flex-start;
     }
 
@@ -1913,8 +2016,18 @@ body.is-neural-ready.panel-reading #neural-canvas {
    ========================================================================= */
 
 body.is-transitioning {
-    overflow: hidden !important; 
+    overflow: hidden !important;
     pointer-events: none;
+}
+
+/* During the curtain sweep the custom cursor ring and the floating
+   project preview must not float above the curtain (they sit at
+   z-index 10000/9998 vs the curtain's 9999 — they read as a random
+   translucent blob on the black sweep). */
+body.is-transitioning .cursor-dot,
+body.is-transitioning .cursor-img-container {
+    opacity: 0 !important;
+    transition: opacity 0.12s ease !important;
 }
 
 .transition-curtain {
@@ -2001,7 +2114,7 @@ body.is-transitioning {
     width: 3.5rem;
     height: 3.5rem;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.05);
+    background: #101013;
     backdrop-filter: blur(10px);
     border: 1px solid rgba(255, 255, 255, 0.1);
     color: var(--primary);
@@ -2162,7 +2275,7 @@ body.is-transitioning {
 .submitting-btn {
     pointer-events: none !important;
     opacity: 0.7;
-    background: rgba(255, 255, 255, 0.05) !important;
+    background: #1a1a1e !important;
     position: relative;
     overflow: hidden;
     color: var(--secondary) !important;
@@ -2288,9 +2401,9 @@ body.is-transitioning {
 }
 
 .sensor-sync button.is-synced {
-    border-color: oklch(0.72 0.13 240 / 0.55);
+    border-color: rgb(91 157 255 / 0.55);
     color: var(--accent);
-    background: oklch(0.72 0.13 240 / 0.08);
+    background: rgb(91 157 255 / 0.08);
 }
 
 .text-links {
@@ -2509,9 +2622,18 @@ textarea:focus-visible {
     }
 
     .project-row-year-meta {
+        display: flex;
         width: 100%;
         justify-content: flex-start;
         gap: 1rem;
+    }
+
+    /* Mobile stacks rows vertically — natural flow, no alignment grid */
+    .project-row-year-meta .github-subtle-link,
+    .project-row-year-meta .case-study-pill,
+    .project-row-year-meta .project-row-year {
+        grid-column: auto;
+        grid-row: auto;
     }
 
     .footer-giant-word {
@@ -2533,6 +2655,10 @@ textarea:focus-visible {
         padding: 1.45rem 0.9rem;
     }
 
+    .section-lead-text {
+        padding-left: 0.9rem;
+    }
+
     .flagship-title {
         font-size: 1.75rem;
     }
@@ -2543,6 +2669,10 @@ textarea:focus-visible {
 
     .flagship-desc {
         font-size: 0.88rem;
+    }
+
+    .flagship-side {
+        gap: 0.75rem;
     }
 
     .flagship-actions {
@@ -2580,21 +2710,27 @@ textarea:focus-visible {
     border-radius: 0;
     font-family: var(--font-heading);
     font-size: 0.8rem;
-    font-weight: 500;
+    font-weight: 600;
+    line-height: 1.2;
     letter-spacing: 0;
     text-transform: none;
+    border-bottom: 1px solid rgb(255 255 255 / 0.14);
+    padding-bottom: 2px;
     cursor: pointer;
-    transition: color 0.2s ease;
+    transition: color 0.2s ease, border-color 0.2s ease;
 }
 
 .case-study-pill::after {
     content: '→';
     margin-left: 0.35rem;
     opacity: 0.55;
+    display: inline-block;
+    line-height: 1.2;
 }
 
 .case-study-pill:hover {
-    color: var(--primary);
+    color: #ffffff;
+    border-bottom-color: var(--accent);
 }
 
 .case-study-content {
@@ -2604,7 +2740,7 @@ textarea:focus-visible {
     overflow-y: auto;
     padding: 2.25rem;
     border-radius: 16px;
-    background: oklch(0.14 0.008 260);
+    background: #111114;
     border: 1px solid rgb(255 255 255 / 0.14);
 }
 
@@ -2725,7 +2861,7 @@ textarea:focus-visible {
     margin-bottom: 1.5rem;
     padding: 1.1rem;
     border-radius: 12px;
-    background: oklch(0.11 0.006 260);
+    background: #0b0b0d;
     border: 1px solid rgb(255 255 255 / 0.10);
 }
 
@@ -2786,14 +2922,14 @@ textarea:focus-visible {
 }
 
 .cs-edge-active {
-    stroke: oklch(0.72 0.18 155);
+    stroke: #34d399;
     stroke-width: 3;
     stroke-linecap: round;
     stroke-linejoin: round;
 }
 
 .cs-node {
-    fill: oklch(0.18 0.01 260);
+    fill: #17171b;
     stroke: #ffffff;
     stroke-width: 1.5;
 }
@@ -2822,7 +2958,7 @@ textarea:focus-visible {
 }
 
 .cs-nlp-col {
-    background: rgb(255 255 255 / 0.03);
+    background: #0b0b0d;
     border: 1px solid rgb(255 255 255 / 0.08);
     border-radius: 8px;
     padding: 0.75rem;
@@ -2847,7 +2983,7 @@ textarea:focus-visible {
 .cs-nlp-json {
     font-family: var(--font-mono);
     font-size: 0.76rem;
-    color: oklch(0.78 0.15 155);
+    color: #34d399;
     white-space: pre-wrap;
     line-height: 1.45;
 }
@@ -2866,7 +3002,7 @@ textarea:focus-visible {
     gap: 0.4rem;
     padding: 0.45rem 0.75rem;
     border-radius: 8px;
-    background: rgb(255 255 255 / 0.04);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.1);
     font-family: var(--font-heading);
     font-size: 0.82rem;
@@ -2892,14 +3028,18 @@ textarea:focus-visible {
     margin-top: 1.25rem;
 }
 
+.cs-actions .flagship-btn.secondary {
+    /* The flex row would otherwise stretch the underlined link to the
+       primary pill's height, leaving a huge invisible gap between the
+       text and its hairline — keep it hugging its own text instead. */
+    align-self: center;
+}
+
 @media (max-width: 900px) {
-    /* Inline lists wrap on narrow screens; a comma reads naturally at a
-       line break, where a stranded middot does not. */
-    .flagship-specs-inline span:not(:last-child)::after,
-    .tech-tag:not(:last-child)::after,
-    .stack-pill:not(:last-child)::after {
-        content: ',';
-        margin: 0 0.2rem 0 0;
+    /* Pure-gap lists need slightly tighter gaps on narrow screens */
+    .flagship-specs-inline,
+    .flagship-tech-stack {
+        gap: 0.35rem 0.9rem;
     }
 }
 

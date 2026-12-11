@@ -1,4 +1,4 @@
-/* ==========================================================================
+﻿/* ==========================================================================
    Digital Twin Conversational Dock (Clean Monochrome Slim-to-Expanded Pill)
    ========================================================================== */
 
@@ -79,7 +79,7 @@
     width: 30px;
     height: 30px;
     border-radius: 999px;
-    background: rgb(255 255 255 / 0.05);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.12);
     color: var(--secondary);
     cursor: pointer;
@@ -119,7 +119,7 @@
 }
 
 .twin-chip {
-    background: rgb(255 255 255 / 0.045);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.12);
     color: #d1d5db;
     padding: 0.34rem 0.72rem;
@@ -245,7 +245,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: rgb(255 255 255 / 0.04);
+    background: #101013;
     border: 1px solid rgb(255 255 255 / 0.14);
     color: var(--secondary);
     border-radius: 50%;
@@ -272,14 +272,14 @@
 .twin-mic-btn.is-listening {
     color: var(--accent);
     border-color: var(--accent);
-    background: oklch(0.72 0.13 240 / 0.16);
-    box-shadow: 0 0 0 3px oklch(0.72 0.13 240 / 0.22);
+    background: rgb(91 157 255 / 0.16);
+    box-shadow: 0 0 0 3px rgb(91 157 255 / 0.22);
     animation: micPulse 1.4s ease-in-out infinite;
 }
 
 @keyframes micPulse {
-    0%, 100% { box-shadow: 0 0 0 2px oklch(0.72 0.13 240 / 0.24); }
-    50% { box-shadow: 0 0 0 6px oklch(0.72 0.13 240 / 0.06); }
+    0%, 100% { box-shadow: 0 0 0 2px rgb(91 157 255 / 0.24); }
+    50% { box-shadow: 0 0 0 6px rgb(91 157 255 / 0.06); }
 }
 
 /* ─── Conversational Exchange Stream ─── */
