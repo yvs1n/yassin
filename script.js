@@ -4,7 +4,7 @@
  * canvas and interactive dock on idle so the first frame is never blocked.
  */
 
-import { AsciiAvatar } from './components/ascii-avatar.js?v=30';
+import { AsciiAvatar } from './components/ascii-avatar.js?v=31';
 import { initHeroLayout, updateMobileHeroLayout } from './components/hero-layout.js?v=1';
 
 function loadSecondaryUI(avatar) {
