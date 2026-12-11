@@ -81,10 +81,31 @@ document.addEventListener('DOMContentLoaded', function () {
         const setImgX = gsap.quickSetter(cursorImgContainer, 'x', 'px');
         const setImgY = gsap.quickSetter(cursorImgContainer, 'y', 'px');
 
-        // Put the preview exactly where it belongs before it fades in
+        // Put the preview to the right (or flip left near right edge) clamped cleanly inside the viewport
+        function getClampedPreviewTarget() {
+            const pw = cursorImgContainer ? (cursorImgContainer.offsetWidth || 280) : 280;
+            const ph = cursorImgContainer ? (cursorImgContainer.offsetHeight || 175) : 175;
+            const pad = 16;
+            const gap = 34;
+
+            let tx = mouse.x + pw * 0.5 + gap;
+            if (tx + pw * 0.5 > window.innerWidth - pad) {
+                tx = mouse.x - pw * 0.5 - gap;
+            }
+            tx = Math.max(pw * 0.5 + pad, Math.min(window.innerWidth - pw * 0.5 - pad, tx));
+
+            let ty = mouse.y + IMG_OFFSET_Y;
+            if (ty - ph * 0.5 < pad) {
+                ty = mouse.y + ph * 0.5 + gap;
+            }
+            ty = Math.max(ph * 0.5 + pad, Math.min(window.innerHeight - ph * 0.5 - pad, ty));
+            return { x: tx, y: ty };
+        }
+
         function snapPreviewToCursor() {
-            posImg.x = mouse.x + IMG_OFFSET_X;
-            posImg.y = mouse.y + IMG_OFFSET_Y;
+            const target = getClampedPreviewTarget();
+            posImg.x = target.x;
+            posImg.y = target.y;
             setImgX(posImg.x);
             setImgY(posImg.y);
         }
@@ -239,9 +260,9 @@ document.addEventListener('DOMContentLoaded', function () {
             let targetY = mouse.y;
             
             if (isImgActive) {
-                // Offset to top-right: clear the actual click point
-                targetX += IMG_OFFSET_X;
-                targetY += IMG_OFFSET_Y;
+                const clamped = getClampedPreviewTarget();
+                targetX = clamped.x;
+                targetY = clamped.y;
             }
 
             // Lag factor for image (creates the "kinetic" feel)
@@ -399,6 +420,7 @@ if (scrollDownBtn) {
 }
 
 // Ensure only the active panel is visible on load to isolate native scroll bounds
+document.body.classList.toggle('panel-reading', currentIndex > 0);
 panels.forEach((p, i) => {
     if (i === currentIndex) p.classList.add('active');
     else p.classList.remove('active');
@@ -420,6 +442,7 @@ const initialLink = document.querySelector(`.nav-link[data-index="${currentIndex
 if (initialLink) initialLink.classList.add('active');
 
 function syncActiveNav(index) {
+    document.body.classList.toggle('panel-reading', index > 0);
     panels.forEach((p, i) => {
         if (i === index) p.classList.add('active');
         else p.classList.remove('active');

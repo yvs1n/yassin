@@ -209,7 +209,7 @@ body.classic-scroll .transition-curtain {
 }
 ════════════════════════════════════════════════════════════════ */
 
-/* Three.js Canvas Background */
+/* GPU WebGL Neural Canvas Background */
 #neural-canvas {
     position: fixed;
     top: 0;
@@ -218,6 +218,11 @@ body.classic-scroll .transition-curtain {
     height: 100vh;
     z-index: 0;
     pointer-events: none; /* Mouse interaction is handled via window listeners in JS */
+    transition: opacity 0.48s ease;
+}
+
+body.panel-reading #neural-canvas {
+    opacity: 0.36;
 }
 
 /* Base Wrapper to sit above Canvas */
@@ -1064,6 +1069,12 @@ body.classic-scroll .transition-curtain {
     border-top: 1px solid var(--border);
 }
 
+.projects-subheading.flagship-subheading {
+    margin: 1.75rem 0 1.25rem 0;
+    padding-top: 0;
+    border-top: none;
+}
+
 .projects-subheading h3 {
     font-family: var(--font-mono);
     font-size: 0.82rem;
@@ -1071,7 +1082,9 @@ body.classic-scroll .transition-curtain {
     letter-spacing: 0.14em;
     text-transform: uppercase;
     color: var(--secondary);
-    white-space: nowrap;
+    white-space: normal;
+    line-height: 1.4;
+    max-width: 100%;
 }
 
 .projects-subheading .divider-line {
@@ -1648,7 +1661,7 @@ body.classic-scroll .transition-curtain {
     position: fixed;
     top: 0;
     left: 0;
-    width: 400px;
+    width: clamp(230px, 20vw, 290px);
     height: auto;
     pointer-events: none;
     z-index: 9998;
@@ -1656,8 +1669,8 @@ body.classic-scroll .transition-curtain {
     opacity: 0;
     border-radius: 8px;
     background: #141417;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    box-shadow: 0 25px 60px rgba(0, 0, 0, 0.95), 0 0 0 1px rgba(255, 255, 255, 0.1);
+    border: 1px solid rgb(255 255 255 / 0.18);
+    box-shadow: 0 20px 48px rgb(0 0 0 / 0.85), 0 0 0 1px rgb(255 255 255 / 0.08);
 }
 
 .cursor-img-container img {
@@ -2027,10 +2040,16 @@ body.is-transitioning {
     opacity: 1;
 }
 
+.success-card {
+    max-width: 420px;
+    text-align: center;
+    padding: 2.5rem 2rem;
+}
+
 .success-content {
     background: rgba(10, 10, 10, 0.95) !important;
     border: 1px solid var(--border);
-    border-radius: 4px;
+    border-radius: var(--radius-card);
     transform: scale(0.9);
     transition: transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
     backdrop-filter: blur(20px);
@@ -2044,6 +2063,30 @@ body.is-transitioning {
     display: flex;
     justify-content: center;
     align-items: center;
+    font-size: 2.6rem;
+    margin-bottom: 1.25rem;
+    color: var(--signal-ok);
+}
+
+.success-title {
+    margin-bottom: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: 1rem;
+    letter-spacing: 0.14em;
+    color: var(--primary);
+}
+
+.success-copy {
+    color: var(--secondary);
+    margin-bottom: 1.75rem;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    line-height: 1.6;
+}
+
+.success-return-btn {
+    width: 100%;
+    justify-content: center;
 }
 
 /* Submission States */

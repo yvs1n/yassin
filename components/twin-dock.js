@@ -4,7 +4,7 @@
  * clear-chat control, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js';
+import { TwinAgent } from './twin-agent.js?v=43';
 
 function escapeHtml(str) {
   return str
@@ -19,6 +19,7 @@ export function initTwinDock({ avatar }) {
   const chipsContainer = document.getElementById('twin-chips-row');
   const inputForm = document.getElementById('twin-form');
   const inputField = document.getElementById('twin-input');
+  const micBtn = document.getElementById('twin-mic-btn');
   const submitBtn = document.getElementById('twin-submit-btn');
   const toggleBtn = document.getElementById('twin-toggle-btn');
   const exchangeBox = document.getElementById('twin-exchange');
@@ -26,6 +27,37 @@ export function initTwinDock({ avatar }) {
 
   let hasMessages = false;
   let isExpanded = false;
+  let voiceReplyPending = false;
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let recognition = null;
+  let isListening = false;
+  let speechHoldStart = 0;
+
+  function stopSpeechOutput() {
+    if (window.speechSynthesis && window.speechSynthesis.speaking) {
+      window.speechSynthesis.cancel();
+    }
+  }
+
+  function speakBubbles(htmlList) {
+    if (!voiceReplyPending || !window.speechSynthesis || !Array.isArray(htmlList) || !htmlList.length) {
+      voiceReplyPending = false;
+      return;
+    }
+    voiceReplyPending = false;
+    stopSpeechOutput();
+    const tmp = document.createElement('div');
+    tmp.innerHTML = htmlList.slice(0, 2).join(' ');
+    const text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text) return;
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.rate = 1.04;
+    utter.pitch = 0.96;
+    utter.onstart = () => { if (avatar) avatar.setTalking(true); };
+    utter.onend = () => { if (avatar) avatar.setTalking(false); };
+    utter.onerror = () => { if (avatar) avatar.setTalking(false); };
+    window.speechSynthesis.speak(utter);
+  }
 
   function setExpanded(next) {
     isExpanded = Boolean(next);
@@ -107,16 +139,18 @@ export function initTwinDock({ avatar }) {
       return bubbleRow.querySelector('.bubble-text');
     },
 
-    onDone: (followups) => {
+    onDone: (followups, response) => {
       document.getElementById('twin-typing-row')?.remove();
       document.getElementById('twin-skip-hint')?.remove();
       if (submitBtn) submitBtn.disabled = false;
       renderChips(followups);
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
+      speakBubbles(response?.bubbles);
     }
   });
 
   function clearExchange() {
+    stopSpeechOutput();
     if (twin.isProcessing) twin.skip();
     twin.clearHistory();
     hasMessages = false;
@@ -163,11 +197,86 @@ export function initTwinDock({ avatar }) {
 
   inputForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    stopSpeechOutput();
     const query = inputField.value.trim();
     if (!query || twin.isProcessing) return;
     inputField.value = '';
     twin.ask(query);
   });
+
+  // Web Speech API Copilot-style voice bridge (mirrors AgyDock hardware UX on supported browsers)
+  if (micBtn && SpeechRec) {
+    micBtn.hidden = false;
+    recognition = new SpeechRec();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+
+    const setListeningState = (active) => {
+      isListening = active;
+      micBtn.classList.toggle('is-listening', active);
+      micBtn.setAttribute('aria-pressed', String(active));
+      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Hold or click to speak to Twin');
+      inputField.placeholder = active ? 'Listening... release or tap mic to send' : "Ask Yassin's Twin anything... (/)";
+    };
+
+    const startListening = () => {
+      if (isListening || twin.isProcessing) return;
+      stopSpeechOutput();
+      setExpanded(true);
+      inputField.value = '';
+      speechHoldStart = Date.now();
+      try {
+        setListeningState(true);
+        recognition.start();
+      } catch {
+        setListeningState(false);
+      }
+    };
+
+    const stopListening = () => {
+      if (!isListening) return;
+      try { recognition.stop(); } catch { setListeningState(false); }
+    };
+
+    recognition.addEventListener('result', (ev) => {
+      let transcript = '';
+      for (let i = 0; i < ev.results.length; i++) {
+        transcript += ev.results[i][0].transcript;
+      }
+      inputField.value = transcript.trim();
+    });
+
+    recognition.addEventListener('end', () => {
+      const spoken = inputField.value.trim();
+      setListeningState(false);
+      if (spoken && !twin.isProcessing) {
+        voiceReplyPending = true;
+        inputField.value = '';
+        twin.ask(spoken);
+      }
+    });
+
+    recognition.addEventListener('error', () => {
+      setListeningState(false);
+    });
+
+    micBtn.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (isListening) {
+        stopListening();
+      } else {
+        startListening();
+      }
+    });
+
+    micBtn.addEventListener('pointerup', () => {
+      // Support both hold-to-talk (>320ms) and single tap-to-toggle
+      if (isListening && Date.now() - speechHoldStart > 320) {
+        stopListening();
+      }
+    });
+  }
 
   // Click on exchange: navigate internal section links or skip typing
   exchangeBox.addEventListener('click', (e) => {

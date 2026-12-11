@@ -47,7 +47,7 @@ export async function onRequestPost({ request, env }) {
 
   const history = Array.isArray(body?.history)
     ? body.history
-        .slice(-4)
+        .slice(-8)
         .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
         .map((m) => ({ role: m.role, content: m.content.slice(0, 350) }))
     : [];

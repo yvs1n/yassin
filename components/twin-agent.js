@@ -370,7 +370,7 @@ export class TwinAgent {
         body: JSON.stringify({
           question,
           contextIds,
-          history: this.history.slice(-4)
+          history: this.history.slice(-8)
         }),
         signal: controller.signal
       });
