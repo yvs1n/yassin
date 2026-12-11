@@ -119,6 +119,8 @@ export async function onRequestPost({ request, env }) {
     return json({ text });
   } catch (err) {
     // Includes the free-allocation-exhausted case: fails closed, never bills.
-    return json({ error: 'Transcription failed — try again shortly' }, 503);
+    // Surface the real reason — guessing at causes burned three deploys.
+    const detail = String(err?.message || 'unknown error').slice(0, 120);
+    return json({ error: `Transcription failed — try again shortly [${detail}]` }, 503);
   }
 }

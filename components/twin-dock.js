@@ -474,7 +474,8 @@ export function initTwinDock({ avatar }) {
         'Transcription failed': 'service hiccup'
       };
       const raw = String(data.error || 'transcription failed');
-      const reason = Object.entries(map).find(([k]) => raw.startsWith(k))?.[1] || 'transcription failed';
+      // Server errors already carry the friendly prefix + [detail]
+      const reason = raw.includes('[') ? raw : Object.entries(map).find(([k]) => raw.startsWith(k))?.[1] || 'transcription failed';
       throw new Error(`Voice is taking a break — try typing instead [${reason}]`);
     };
 
