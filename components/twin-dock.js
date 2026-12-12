@@ -326,16 +326,8 @@ export function initTwinDock({ avatar }) {
       }
     };
 
-    // Voice failure message: shows IN THE CHATBOX — placeholder swaps to
-    // the message for a few seconds, then restores the default. (The
-    // floating toast variant was rejected; the input bar is the message.)
-    const showMicPop = (msg) => {
-      inputField.placeholder = msg;
-      clearTimeout(statusNoticeTimer);
-      statusNoticeTimer = setTimeout(() => {
-        if (!isListening) inputField.placeholder = defaultPlaceholder;
-      }, 4000);
-    };
+    // Voice failures use showInputNotice() — the message lives in the
+    // chatbox placeholder (4s), never as a floating toast.
 
     // ── Native speech path (mobile) ──
     let recognition = null;
@@ -395,11 +387,11 @@ export function initTwinDock({ avatar }) {
         // dead-ending. The user just sees the voice session continue.
         if ((code === 'network' || code === 'unknown') && canRecordVoice) {
           nativeSpeechBroken = true;
-          showMicPop('Voice is taking a break — switching to recorder [native speech unavailable]');
+          showInputNotice('Voice is taking a break — switching to recorder [native speech unavailable]');
           startRecording();
           return;
         }
-        showMicPop(`Voice is taking a break — try typing instead [${reasons[code] || 'voice error'}]`);
+        showInputNotice(`Voice is taking a break — try typing instead [${reasons[code] || 'voice error'}]`);
       });
       return rec;
     };
@@ -415,7 +407,7 @@ export function initTwinDock({ avatar }) {
             setListeningState(false, true);
             inputField.placeholder = defaultPlaceholder;
             recognition = null;
-            showMicPop('Voice is taking a break — try typing instead [timed out]');
+            showInputNotice('Voice is taking a break — try typing instead [timed out]');
           }
         }, 600);
       }, 12000);
@@ -458,8 +450,11 @@ export function initTwinDock({ avatar }) {
         'Transcription failed': 'service hiccup'
       };
       const raw = String(data.error || 'transcription failed');
-      // Server errors already carry the friendly prefix + [detail]
-      const reason = raw.includes('[') ? raw : Object.entries(map).find(([k]) => raw.startsWith(k))?.[1] || 'transcription failed';
+      // Server may already embed a short [detail]; use only the detail so
+      // the chatbox message never nests brackets.
+      const reason = raw.match(/\[([^\]]+)\]/)?.[1]
+        || Object.entries(map).find(([k]) => raw.startsWith(k))?.[1]
+        || 'service hiccup';
       throw new Error(`Voice is taking a break — try typing instead [${reason}]`);
     };
 
@@ -508,7 +503,7 @@ export function initTwinDock({ avatar }) {
       }
       inputField.placeholder = defaultPlaceholder;
       if (done && typeof done === 'object' && done.error) {
-        showMicPop(done.error);
+        showInputNotice(done.error);
       }
     };
 
@@ -532,7 +527,7 @@ export function initTwinDock({ avatar }) {
           setListeningState(false);
           recognition = null;
           nativeSpeechBroken = true;
-          showMicPop('Voice is taking a break — switching to recorder [mic busy or blocked]');
+          showInputNotice('Voice is taking a break — switching to recorder [mic busy or blocked]');
           startRecording();
         }
         return;
@@ -550,7 +545,7 @@ export function initTwinDock({ avatar }) {
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
         const name = err?.name || '';
-        showMicPop(
+        showInputNotice(
           name === 'NotFoundError' || name === 'DevicesNotFoundError'
             ? 'Voice is taking a break — try typing instead [no microphone found]'
             : 'Voice is taking a break — try typing instead [mic permission denied]'
@@ -568,7 +563,7 @@ export function initTwinDock({ avatar }) {
         stopRecordingTracks();
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
-        showMicPop('Voice is taking a break — try typing instead [recording unsupported here]');
+        showInputNotice('Voice is taking a break — try typing instead [recording unsupported here]');
         return;
       }
       recordChunks = [];
@@ -582,7 +577,7 @@ export function initTwinDock({ avatar }) {
         stopRecordingTracks();
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
-        showMicPop('Voice is taking a break — try typing instead [mic busy or blocked]');
+        showInputNotice('Voice is taking a break — try typing instead [mic busy or blocked]');
         return;
       }
       setListeningState(true);

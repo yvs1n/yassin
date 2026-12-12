@@ -103,11 +103,13 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    // ponytail: Blob is the documented binary input (Cloudflare's own
-    // whisper tutorial passes formData files through). Uint8Array and
-    // ArrayBuffer both got JSON-serialized into objects -> error 8006.
+    // ponytail: the binding validates against the official schema
+    // (schema-input.json): object form's `audio` MUST be an array of
+    // integers 0-255. Uint8Array/ArrayBuffer/Blob JSON-serialize into
+    // objects (errors 8006/5006); a base64 string is only valid for the
+    // direct REST upload, not the binding. Array.from is the documented form.
     const result = await env.AI.run('@cf/openai/whisper', {
-      audio: new Blob([audio], { type: 'audio/webm' })
+      audio: Array.from(new Uint8Array(audio))
     });
     // Charge the estimate only on success (failed runs are Cloudflare's
     // problem, and erring low here could let spend drift up — but failed
@@ -115,13 +117,13 @@ export async function onRequestPost({ request, env }) {
     budget.spent += Math.ceil(recSeconds * neuronsPerSec);
     const text = String(result?.text || '').trim().slice(0, 300);
     if (!text) {
-      return json({ error: 'No speech detected — try again' }, 200);
+      return json({ error: 'No speech detected' }, 200);
     }
     return json({ text });
   } catch (err) {
-    // Includes the free-allocation-exhausted case: fails closed, never bills.
-    // Surface the real reason — guessing at causes burned three deploys.
-    const detail = String(err?.message || 'unknown error').slice(0, 120);
-    return json({ error: `Transcription failed — try again shortly [${detail}]` }, 503);
+    // Fails closed, never bills. Keep the detail SHORT — it goes in the
+    // input placeholder, which is one line tall.
+    const code = String(err?.message || 'unknown').slice(0, 24).replace(/\s+/g, ' ');
+    return json({ error: `transcription failed [${code}]` }, 503);
   }
 }
