@@ -1,8 +1,8 @@
 // Keep body scroll locked to preserve panel transitions without bounce
 document.body.style.overflow = 'hidden';
 
-// Only honour the system "reduce motion" setting on touch devices (phones/tablets)
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce) and (pointer: coarse)').matches;
+// Honour the system "reduce motion" setting for entrances and transitions
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -11,7 +11,7 @@ document.addEventListener('DOMContentLoaded', function () {
     // Modal Logic
     const openBtn = document.getElementById('open-contact-btn');
     const modal = document.getElementById('contact-modal');
-    const closeBtn = document.querySelector('.close-modal');
+    const closeBtn = modal ? modal.querySelector('.close-modal') : null;
     let lastFocused = null;
 
     function openModal() {
@@ -158,7 +158,13 @@ document.addEventListener('DOMContentLoaded', function () {
             startCursor();
             if (!newSrc) {
                 activeProjectSrc = null;
-                gsap.to(cursorImgContainer, { opacity: 0, scale: 0.3, duration: 0.4, ease: "power2.in", overwrite: true });
+                // During a panel transition, hide instantly — a 0.4s fade
+                // floats above the black curtain sweep and looks like a bug.
+                if (document.body.classList.contains('is-transitioning')) {
+                    gsap.set(cursorImgContainer, { opacity: 0, scale: 0.3 });
+                } else {
+                    gsap.to(cursorImgContainer, { opacity: 0, scale: 0.3, duration: 0.4, ease: "power2.in", overwrite: true });
+                }
                 if (cursorDot) cursorDot.classList.remove('img-active');
                 return;
             }
@@ -292,22 +298,6 @@ document.addEventListener('DOMContentLoaded', function () {
 
 
 // --- 3. GSAP Advanced Scroll Animations ---
-
-// Hero entrance fires AFTER preloader exits
-function triggerHeroAnimations() {
-    gsap.from(".scroll-indicator", {
-        opacity: 0,
-        y: 20,
-        duration: 1.2,
-        ease: "power3.out",
-        delay: 0.3
-    });
-}
-
-// Also call immediately in case preloader was already removed (e.g. fast reload)
-if (!document.getElementById('preloader')) {
-    triggerHeroAnimations();
-}
 
 // Scoped Panel Content Reveal — subtle y-only settle so content is always 100% painted
 function animatePanelEntrance(panel, direction = 1) {
@@ -487,12 +477,28 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         window.history.pushState({ index }, '', cleanUrl);
     }
 
+    const nextPanel = panels[index];
+
+    // Reduced motion: switch panels immediately instead of sweeping the curtain.
+    if (prefersReducedMotion) {
+        currentIndex = index;
+        syncActiveNav(index);
+        const targetScroll = (!resetScroll && direction === -1)
+            ? (panelScrollPositions[index] || 0)
+            : 0;
+        nextPanel.scrollTop = targetScroll;
+        panelScrollPositions[index] = targetScroll;
+        updateMobileControls();
+        if (typeof window.refreshCursor === 'function') {
+            window.refreshCursor();
+        }
+        return;
+    }
+
     isAnimating = true;
-    navigationCooldownUntil = now + 780;
+    navigationCooldownUntil = now + 480;
     document.body.classList.add('is-transitioning');
 
-    const prevPanel = panels[currentIndex];
-    const nextPanel = panels[index];
     const title = sectionTitles[index] || "LOADING";
     curtainText.textContent = title;
 
@@ -508,13 +514,22 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         curtainText.style.fontSize = "";
     }
 
+    /* CONCEPT MOTION SPEC (§07): 220ms in/220ms out, power3.inOut, no
+       stroke-draw text effect — the curtain is a quiet wipe, not a show. */
     const enterY = direction === 1 ? 100 : -100;
     const exitY = direction === 1 ? -100 : 100;
 
-    gsap.set(curtainText, { strokeDashoffset: 2000, strokeDasharray: 2000, fill: "transparent" });
+    // Kill any lingering preview fade the instant the curtain starts moving
+    if (typeof window.setProjectPreview === 'function') {
+        window.setProjectPreview(null);
+    }
+    gsap.set('.cursor-img-container', { opacity: 0 });
+
+    gsap.set(curtainText, { opacity: 0, fill: "var(--secondary)" });
     gsap.set(curtain, { display: "flex", yPercent: enterY, y: 0, opacity: 1, force3D: true });
 
     const tl = gsap.timeline({
+        defaults: { ease: "power3.inOut" },
         onComplete: () => {
             isAnimating = false;
             currentIndex = index;
@@ -526,9 +541,8 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
         }
     });
 
-    tl.to(curtain, { yPercent: 0, duration: 0.34, ease: "power3.inOut", force3D: true }, 0)
-      .to(curtainText, { strokeDashoffset: 0, duration: 0.38, ease: "power2.inOut" }, 0.12)
-      .to(curtainText, { fill: "var(--secondary)", duration: 0.18, ease: "power2.out" }, 0.38)
+    tl.to(curtain, { yPercent: 0, duration: 0.22, force3D: true }, 0)
+      .to(curtainText, { opacity: 1, duration: 0.16, ease: "power2.out" }, 0.10)
       .add(() => {
           syncActiveNav(index);
 
@@ -539,12 +553,14 @@ function gotoPanel(index, direction, { fromHistory = false, resetScroll = false 
           nextPanel.scrollTop = targetScroll;
           panelScrollPositions[index] = targetScroll;
       })
-      .to(curtain, { yPercent: exitY, duration: 0.34, ease: "power3.inOut", force3D: true }, "+=0.1")
+      .to(curtain, { yPercent: exitY, duration: 0.22, force3D: true }, "+=0.10")
+      .to(curtainText, { opacity: 0, duration: 0.12, ease: "power2.in" }, "<")
       .add(() => {
           if (index > 0 && nextPanel.scrollTop === 0) {
               animatePanelEntrance(nextPanel, direction);
           }
-      }, "-=0.22")
+      }, "-=0.14")
+      .set(curtainText, { opacity: 0 })
       .set(curtain, { display: "none" });
 }
 
@@ -721,13 +737,13 @@ if (contactForm) {
     contactForm.addEventListener('submit', async (e) => {
         e.preventDefault();
         
-        // Visual Feedback: Transmitting State
+        // Visual feedback: sending state
         const originalBtnText = submitBtn.textContent;
-        submitBtn.textContent = "TRANSMITTING...";
+        submitBtn.textContent = "Sending...";
         submitBtn.classList.add('submitting-btn');
         
         const formData = new FormData(contactForm);
-        
+
         try {
             const response = await fetch(contactForm.action, {
                 method: 'POST',
@@ -742,11 +758,11 @@ if (contactForm) {
                 contactForm.reset();
                 successModal.classList.add('active');
             } else {
-                alert("Transmission failed. Please try again or direct email.");
+                alert("Couldn't send. Please try again or email me directly.");
             }
         } catch (error) {
             console.error("Form Error:", error);
-            alert("Connection error. Secure channel interrupted.");
+            alert("Connection error. Please try again, or email me directly.");
         } finally {
             // Restore Button
             submitBtn.textContent = originalBtnText;

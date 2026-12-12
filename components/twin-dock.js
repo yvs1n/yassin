@@ -1,10 +1,11 @@
 /**
- * Digital Twin Conversational Dock UI
+ * Ask-my-AI chat dock UI
  * Manages suggestion chips, chat bubbles, typing indicator,
- * clear-chat control, and keyboard shortcuts (/ to focus, Esc to skip/blur).
+ * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=44';
+import { TwinAgent } from './twin-agent.js?v=48';
+
 
 function escapeHtml(str) {
   return str
@@ -25,14 +26,15 @@ export function initTwinDock({ avatar }) {
   const exchangeBox = document.getElementById('twin-exchange');
   if (!dockWrapper || !chipsContainer || !inputForm || !inputField || !exchangeBox) return null;
 
-  const defaultPlaceholder = inputField.getAttribute('placeholder') || "Ask Yassin's Twin anything... (/)";
+  const defaultPlaceholder = inputField.getAttribute('placeholder') || "Ask about my projects or CV... (/)";
   let hasMessages = false;
   let isExpanded = false;
   let voiceReplyPending = false;
-  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
-  let recognition = null;
   let isListening = false;
   let statusNoticeTimer = null;
+  // Guard rails: per-question min gap + rolling 5-per-30s rate limit
+  let lastAskAt = 0;
+  let askTimestamps = [];
 
   function showInputNotice(msg) {
     clearTimeout(statusNoticeTimer);
@@ -42,14 +44,38 @@ export function initTwinDock({ avatar }) {
     }, 4000);
   }
 
+  // Small toast that pops out of the send button — used for guard-rail
+  // feedback (rate limit, cooldown, empty input) so the message is
+  // unmissable instead of only living inside the placeholder.
+  function showSendPop(msg) {
+    if (!submitBtn) {
+      showInputNotice(msg);
+      return;
+    }
+    let pop = document.getElementById('twin-send-pop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'twin-send-pop';
+      pop.className = 'twin-send-pop';
+      pop.setAttribute('role', 'status');
+      submitBtn.parentElement.appendChild(pop);
+    }
+    pop.textContent = msg;
+    pop.classList.remove('is-visible');
+    // Restart the pop animation
+    void pop.offsetWidth;
+    pop.classList.add('is-visible');
+    clearTimeout(statusNoticeTimer);
+    statusNoticeTimer = setTimeout(() => pop.classList.remove('is-visible'), 2600);
+  }
+
   function stopListeningIfActive() {
-    if (recognition && isListening) {
-      isListening = false;
-      try { recognition.abort(); } catch { /* ignore */ }
-      if (micBtn) {
-        micBtn.classList.remove('is-listening');
-        micBtn.setAttribute('aria-pressed', 'false');
-      }
+    // `recognition` lives in the mic-block scope below; when voice is
+    // active we simulate a mic-button press so the active session's
+    // stop path runs (clearing state and the session guard together).
+    if (isListening && micBtn) {
+      micBtn.click();
+      return;
     }
   }
 
@@ -116,7 +142,11 @@ export function initTwinDock({ avatar }) {
       `;
       exchangeBox.appendChild(typingRow);
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
-      if (submitBtn) submitBtn.disabled = true;
+      if (submitBtn) {
+        submitBtn.disabled = false; // keep clickable so the guard-rail pop can fire
+        submitBtn.classList.add('is-busy');
+        submitBtn.setAttribute('aria-disabled', 'true');
+      }
     },
 
     onTyping: (isTyping) => {
@@ -162,7 +192,11 @@ export function initTwinDock({ avatar }) {
     onDone: (followups, response) => {
       document.getElementById('twin-typing-row')?.remove();
       document.getElementById('twin-skip-hint')?.remove();
-      if (submitBtn) submitBtn.disabled = false;
+      if (submitBtn) {
+        submitBtn.disabled = false;
+        submitBtn.classList.remove('is-busy');
+        submitBtn.setAttribute('aria-disabled', 'false');
+      }
       renderChips(followups);
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
       speakBubbles(response?.bubbles);
@@ -220,7 +254,32 @@ export function initTwinDock({ avatar }) {
     stopListeningIfActive();
     stopSpeechOutput();
     const query = inputField.value.trim();
-    if (!query || twin.isProcessing) return;
+    if (!query || twin.isProcessing) {
+      if (!query && !twin.isProcessing) {
+        showSendPop('Type a question first');
+      } else if (twin.isProcessing) {
+        showSendPop('One moment — still answering the last question');
+      }
+      return;
+    }
+    // Guard rail: basic length + rate limiting (client side; the server
+    // enforces its own caps when the Workers AI endpoint is live)
+    if (query.length > 300) {
+      showSendPop('Question too long — keep it under 300 characters');
+      return;
+    }
+    const now = Date.now();
+    if (now - lastAskAt < 1200) {
+      showSendPop('One moment — still answering the last question');
+      return;
+    }
+    if (askTimestamps.length >= 5 && now - askTimestamps[0] < 30000) {
+      showSendPop('Slow down a little — try again in a few seconds');
+      return;
+    }
+    lastAskAt = now;
+    askTimestamps.push(now);
+    askTimestamps = askTimestamps.filter((t) => now - t < 30000);
     inputField.value = '';
     twin.ask(query);
   });
@@ -230,81 +289,314 @@ export function initTwinDock({ avatar }) {
     e.stopPropagation();
   }, { passive: true });
 
-  // Web Speech API voice toggle with clear error diagnostics
-  if (micBtn && SpeechRec) {
-    micBtn.hidden = false;
-    recognition = new SpeechRec();
-    recognition.lang = 'en-US';
-    recognition.interimResults = true;
-    recognition.continuous = false;
-    recognition.maxAlternatives = 1;
+  // ── Voice input: hybrid engine ──
+  // MOBILE (Android Chrome / iOS Safari): the platform ships native
+  // SpeechRecognition — on-device or OS-integrated, no third-party
+  // service blocking, best accuracy. DESKTOP: record with MediaRecorder
+  // and transcribe via OUR OWN /api/twin-voice (Workers AI Whisper) —
+  // Google's Web Speech endpoint is unreachable behind adblockers/VPNs.
+  // Errors surface as a toast anchored above the MIC button (not the
+  // send button) plus a temporary placeholder swap, since the mic is
+  // where the action was.
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  // iPadOS 13+ masquerades as desktop Mac in the UA string, but has
+  // native SpeechRecognition — catch it via touch points on a "Mac".
+  const isIPad = /Macintosh/i.test(navigator.userAgent) && navigator.maxTouchPoints > 1;
+  const useNativeSpeech = !!SpeechRec && (/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || isIPad);
+  let nativeSpeechBroken = false; // set when native errors fatally; future taps use recording
+  const canRecordVoice =
+    !!micBtn &&
+    !!navigator.mediaDevices &&
+    typeof navigator.mediaDevices.getUserMedia === 'function' &&
+    typeof window.MediaRecorder === 'function';
 
-    let hadRecError = false;
+  if (micBtn && (useNativeSpeech || canRecordVoice)) {
+    micBtn.hidden = false;
+
     const setListeningState = (active, keepPlaceholder = false) => {
       isListening = active;
       micBtn.classList.toggle('is-listening', active);
       micBtn.setAttribute('aria-pressed', String(active));
-      micBtn.setAttribute('aria-label', active ? 'Stop voice input' : 'Click to speak to Twin');
+      micBtn.setAttribute('aria-label', active ? 'Stop recording' : 'Ask by voice');
       if (active) {
-        hadRecError = false;
         clearTimeout(statusNoticeTimer);
         inputField.placeholder = 'Listening... speak now (tap mic to stop)';
-      } else if (!keepPlaceholder && !hadRecError) {
+      } else if (!keepPlaceholder) {
         inputField.placeholder = defaultPlaceholder;
       }
     };
 
-    const startListening = () => {
+    // Voice failures use showInputNotice() — the message lives in the
+    // chatbox placeholder (4s), never as a floating toast.
+
+    // ── Native speech path (mobile) ──
+    let recognition = null;
+    let sessionGuard = null;
+
+    const clearSessionGuard = () => {
+      if (sessionGuard) {
+        clearTimeout(sessionGuard);
+        sessionGuard = null;
+      }
+    };
+
+    const createRecognition = () => {
+      const rec = new SpeechRec();
+      rec.lang = 'en-US';
+      rec.interimResults = true;
+      rec.continuous = false;
+      rec.maxAlternatives = 1;
+      rec.addEventListener('result', (ev) => {
+        let transcript = '';
+        for (let i = 0; i < ev.results.length; i++) {
+          transcript += ev.results[i][0].transcript;
+        }
+        inputField.value = transcript.trim();
+      });
+      rec.addEventListener('end', () => {
+        clearSessionGuard();
+        const spoken = inputField.value.trim();
+        setListeningState(false);
+        recognition = null;
+        if (spoken && !twin.isProcessing) {
+          voiceReplyPending = true;
+          inputField.value = '';
+          twin.ask(spoken);
+        }
+      });
+      rec.addEventListener('error', (ev) => {
+        clearSessionGuard();
+        const code = ev?.error || 'unknown';
+        setListeningState(false, true);
+        recognition = null;
+        inputField.placeholder = defaultPlaceholder;
+        // Fatal codes: no point retrying native on this device — remember
+        // and route future taps straight to recording.
+        if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture') {
+          nativeSpeechBroken = true;
+        }
+        const reasons = {
+          'not-allowed': 'mic permission blocked',
+          'service-not-allowed': 'mic permission blocked',
+          'audio-capture': 'no microphone found',
+          'network': 'speech service unreachable — switching to recorder',
+          'no-speech': 'no speech heard'
+        };
+        // Recoverable/transient errors (network, unknown): automatically
+        // fall back to recording + our own Whisper endpoint instead of
+        // dead-ending. The user just sees the voice session continue.
+        if ((code === 'network' || code === 'unknown') && canRecordVoice) {
+          nativeSpeechBroken = true;
+          showInputNotice('Voice is taking a break — switching to recorder [native speech unavailable]');
+          startRecording();
+          return;
+        }
+        showInputNotice(`Voice is taking a break — try typing instead [${reasons[code] || 'voice error'}]`);
+      });
+      return rec;
+    };
+
+    // Watchdog: mobile browsers occasionally never fire end/error after
+    // start(). Force-recover so the UI never hangs.
+    const armSessionGuard = (rec) => {
+      clearSessionGuard();
+      sessionGuard = setTimeout(() => {
+        try { rec.stop(); } catch { /* ignore */ }
+        setTimeout(() => {
+          if (isListening) {
+            setListeningState(false, true);
+            inputField.placeholder = defaultPlaceholder;
+            recognition = null;
+            showInputNotice('Voice is taking a break — try typing instead [timed out]');
+          }
+        }, 600);
+      }, 12000);
+    };
+
+    // ── Recording path (desktop): MediaRecorder → /api/twin-voice ──
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let recordChunks = [];
+    let recordStartedAt = 0;
+    const MAX_RECORD_MS = 30000; // matches server body cap
+
+    const stopRecordingTracks = () => {
+      if (mediaStream) {
+        try { mediaStream.getTracks().forEach((t) => t.stop()); } catch { /* ignore */ }
+        mediaStream = null;
+      }
+    };
+
+    const transcribeBlob = async (blob) => {
+      const seconds = Math.min(30, Math.max(0.5, (Date.now() - recordStartedAt) / 1000));
+      const res = await fetch('/api/twin-voice', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'X-Audio-Seconds': String(Math.round(seconds * 10) / 10)
+        },
+        body: blob
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.text) return data.text;
+      // Map server errors to short bracket reasons
+      const map = {
+        'Voice is taking a break today': 'daily voice limit',
+        'Voice limit reached': 'daily voice limit',
+        'Recording too long': 'recording too long',
+        'Voice transcription unavailable': 'transcription off',
+        'Voice transcription disabled': 'transcription off',
+        'No speech detected': 'no speech heard',
+        'Transcription failed': 'service hiccup'
+      };
+      const raw = String(data.error || 'transcription failed');
+      // Server may already embed a short [detail]; use only the detail so
+      // the chatbox message never nests brackets.
+      const reason = raw.match(/\[([^\]]+)\]/)?.[1]
+        || Object.entries(map).find(([k]) => raw.startsWith(k))?.[1]
+        || 'service hiccup';
+      throw new Error(`Voice is taking a break — try typing instead [${reason}]`);
+    };
+
+    const finishRecording = async () => {
+      clearSessionGuard();
+      const elapsed = Date.now() - recordStartedAt;
+      const recorder = mediaRecorder;
+      mediaRecorder = null;
+
+      if (!recorder || elapsed < 400) {
+        // Too-short tap: treat as cancelled, no error noise
+        stopRecordingTracks();
+        setListeningState(false);
+        return;
+      }
+
+      setListeningState(false, true);
+      inputField.placeholder = 'Transcribing...';
+
+      const done = await new Promise((resolve) => {
+        recorder.onstop = async () => {
+          stopRecordingTracks();
+          const blob = new Blob(recordChunks, { type: recorder.mimeType || 'audio/webm' });
+          recordChunks = [];
+          if (blob.size < 1200) {
+            resolve(null);
+            return;
+          }
+          try {
+            resolve(await transcribeBlob(blob));
+          } catch (err) {
+            resolve({ error: err.message });
+          }
+        };
+        try { recorder.stop(); } catch { resolve(null); }
+      });
+
+      if (done && typeof done === 'string') {
+        const spoken = done.trim().slice(0, 300);
+        if (spoken && !twin.isProcessing) {
+          voiceReplyPending = true;
+          inputField.placeholder = defaultPlaceholder;
+          twin.ask(spoken);
+          return;
+        }
+      }
+      inputField.placeholder = defaultPlaceholder;
+      if (done && typeof done === 'object' && done.error) {
+        showInputNotice(done.error);
+      }
+    };
+
+    const startListening = async () => {
       if (isListening || twin.isProcessing) return;
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
-      try {
-        setListeningState(true);
-        recognition.start();
-      } catch {
-        setListeningState(false);
-        showInputNotice('Unable to start mic — check browser permissions');
+
+      // MOBILE: native speech recognition first (live transcription);
+      // if it already proved broken this session, go straight to
+      // recording + our own Whisper endpoint.
+      if (useNativeSpeech && !nativeSpeechBroken) {
+        recognition = createRecognition();
+        try {
+          setListeningState(true);
+          recognition.start();
+          armSessionGuard(recognition);
+        } catch {
+          clearSessionGuard();
+          setListeningState(false);
+          recognition = null;
+          nativeSpeechBroken = true;
+          showInputNotice('Voice is taking a break — switching to recorder [mic busy or blocked]');
+          startRecording();
+        }
+        return;
       }
+
+      startRecording();
+    };
+
+    const startRecording = async () => {
+      // DESKTOP + native-fallback: record + transcribe via our endpoint
+      if (isListening || twin.isProcessing) return;
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (err) {
+        setListeningState(false, true);
+        inputField.placeholder = defaultPlaceholder;
+        const name = err?.name || '';
+        showInputNotice(
+          name === 'NotFoundError' || name === 'DevicesNotFoundError'
+            ? 'Voice is taking a break — try typing instead [no microphone found]'
+            : 'Voice is taking a break — try typing instead [mic permission denied]'
+        );
+        return;
+      }
+      try {
+        const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+          ? 'audio/webm;codecs=opus'
+          : MediaRecorder.isTypeSupported('audio/mp4')
+            ? 'audio/mp4'
+            : '';
+        mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+      } catch {
+        stopRecordingTracks();
+        setListeningState(false, true);
+        inputField.placeholder = defaultPlaceholder;
+        showInputNotice('Voice is taking a break — try typing instead [recording unsupported here]');
+        return;
+      }
+      recordChunks = [];
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size) recordChunks.push(e.data);
+      };
+      recordStartedAt = Date.now();
+      try {
+        mediaRecorder.start(250);
+      } catch {
+        stopRecordingTracks();
+        setListeningState(false, true);
+        inputField.placeholder = defaultPlaceholder;
+        showInputNotice('Voice is taking a break — try typing instead [mic busy or blocked]');
+        return;
+      }
+      setListeningState(true);
+      // Hard stop at 30s so a forgotten mic can never grow unbounded
+      clearSessionGuard();
+      sessionGuard = setTimeout(() => {
+        if (isListening) finishRecording();
+      }, MAX_RECORD_MS);
     };
 
     const stopListening = () => {
       if (!isListening) return;
-      try { recognition.stop(); } catch { setListeningState(false); }
+      if (recognition) {
+        // Native speech session active
+        try { recognition.stop(); } catch { setListeningState(false); }
+      } else {
+        finishRecording();
+      }
     };
-
-    recognition.addEventListener('result', (ev) => {
-      let transcript = '';
-      for (let i = 0; i < ev.results.length; i++) {
-        transcript += ev.results[i][0].transcript;
-      }
-      inputField.value = transcript.trim();
-    });
-
-    recognition.addEventListener('end', () => {
-      const spoken = inputField.value.trim();
-      setListeningState(false);
-      if (spoken && !twin.isProcessing) {
-        voiceReplyPending = true;
-        inputField.value = '';
-        twin.ask(spoken);
-      }
-    });
-
-    recognition.addEventListener('error', (ev) => {
-      const code = ev?.error || 'unknown';
-      hadRecError = true;
-      setListeningState(false, true);
-      if (code === 'not-allowed' || code === 'service-not-allowed') {
-        showInputNotice('Speech blocked by browser/mic permission — type instead');
-      } else if (code === 'audio-capture') {
-        showInputNotice('No microphone detected on this device');
-      } else if (code === 'network') {
-        showInputNotice('Browser speech service unavailable — type instead');
-      } else if (code === 'no-speech') {
-        showInputNotice('No speech heard — tap mic and try again');
-      }
-    });
 
     micBtn.addEventListener('click', (e) => {
       e.preventDefault();

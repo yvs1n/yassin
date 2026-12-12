@@ -167,45 +167,54 @@ export class AsciiAvatar {
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Subtle mouth shimmer while Digital Twin is speaking
-    if (this.isTalking && Math.random() < 0.45) {
-      this.ctx.globalCompositeOperation = 'source-over';
-      const mx0 = Math.round(cols * 0.44);
-      const mx1 = Math.round(cols * 0.56);
-      const my0 = Math.round(rows * 0.48);
-      const my1 = Math.round(rows * 0.54);
-      this.ctx.fillStyle = this.pal.css[this.pal.css.length - 1];
-      for (let my = my0; my <= my1; my++) {
-        for (let mx = mx0; mx <= mx1; mx++) {
-          if (Math.random() < 0.3) {
-            this.ctx.fillText('~', mx * cw, my * this.fs);
-          }
-        }
-      }
-    }
+    // Talking mouth — DISABLED for now (see concepts/handoff.md):
+    // the shape-cycle read as a subtle twitch on the ASCII face and was
+    // parked pending a better animation approach. The full mechanism is
+    // preserved below (commented) and in git history — to re-enable,
+    // uncomment this block and the setTalking wiring in twin-dock.js.
+    //
+    // if (this.isTalking) {
+    //   this.ctx.globalCompositeOperation = 'source-over';
+    //   const mx0 = Math.round(cols * 0.42);
+    //   const mx1 = Math.round(cols * 0.58);
+    //   const my0 = Math.round(rows * 0.285);
+    //   const my1 = Math.round(rows * 0.35);
+    //   const phases = [
+    //     ['+~+~+', '+- -+', ' ~~~ '],
+    //     ['+-- -+', '~ o ~', ' ~~~ '],
+    //     ['~- -~', ' --- ', ' ~~+~~ '],
+    //     ['+~*~+', '~ ~ ~', ' --- ']
+    //   ];
+    //   const phase = phases[Math.floor(Date.now() / 125) % phases.length];
+    //   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    //   const rw = (mx1 - mx0 + 5) * cw;
+    //   const rh = (my1 - my0 + 4) * this.fs;
+    //   const rx = (mx0 - 2) * cw;
+    //   const ry = (my0 - 2) * this.fs;
+    //   this.ctx.drawImage(this.baseCanvas, rx * dpr, ry * dpr, rw * dpr, rh * dpr, rx, ry, rw, rh);
+    //   this.ctx.fillStyle = this.pal.css[this.pal.css.length - 1];
+    //   phase.forEach((line, li) => {
+    //     const y = my0 + li + 1;
+    //     const startX = mx0 + Math.floor((mx1 - mx0 + 1 - line.length) / 2);
+    //     for (let ci = 0; ci < line.length; ci++) {
+    //       const ch = line[ci];
+    //       if (ch !== ' ') this.ctx.fillText(ch, (startX + ci) * cw, y * this.fs);
+    //     }
+    //   });
+    // }
 
     this.ctx.restore();
   }
 
   setTalking(isTalking) {
+    // Talking mouth is currently disabled (see concepts/handoff.md);
+    // keep the API so the dock wiring stays valid and re-enabling is a
+    // one-flag change.
     this.isTalking = !!isTalking;
-    if (this.isTalking) {
-      this.startTalkingLoop();
-    } else {
-      this.stopTalkingLoop();
-      this.draw();
-    }
   }
 
   startTalkingLoop() {
-    if (this.raf) return;
-    const loop = (now) => {
-      this.raf = requestAnimationFrame(loop);
-      if (!this.ready || now - this.lastTime < 1000 / this.fps || document.hidden || !this.visible) return;
-      this.lastTime = now;
-      if (this.isTalking) this.draw();
-    };
-    this.raf = requestAnimationFrame(loop);
+    // Disabled: mouth animation parked (see concepts/handoff.md).
   }
 
   stopTalkingLoop() {

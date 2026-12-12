@@ -53,7 +53,6 @@
     height: 100dvh;
     z-index: 0;
     pointer-events: none;
-    opacity: 0.95;
     visibility: visible;
 }
 
@@ -66,6 +65,54 @@
     flex-direction: column;
     gap: 1.1rem;
     pointer-events: auto;
+}
+
+/* Entrance: hero flanks settle up while the preloader lifts. Safe with
+   JS disabled (preloader never locks scroll then) and reduced motion. */
+html.is-preloading .hero-sidebar-flank,
+html.is-preloading .hero-meta,
+html.is-preloading .hero-quick-bar,
+html.is-preloading .scroll-indicator {
+    opacity: 0;
+    transform: translateY(14px);
+}
+
+.hero-sidebar-flank,
+.hero-meta,
+.hero-quick-bar,
+.scroll-indicator {
+    transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+    transition-delay: 0.05s;
+}
+
+/* Stagger the flanks' children slightly for a layered entrance */
+html.is-preloading .hero-sidebar-flank > * {
+    opacity: 0;
+    transform: translateY(10px);
+}
+
+.hero-sidebar-flank > * {
+    transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.hero-sidebar-flank > *:nth-child(2) { transition-delay: 0.08s; }
+.hero-sidebar-flank > *:nth-child(3) { transition-delay: 0.14s; }
+.hero-sidebar-flank > *:nth-child(4) { transition-delay: 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+    html.is-preloading .hero-sidebar-flank,
+    html.is-preloading .hero-meta,
+    html.is-preloading .hero-quick-bar,
+    html.is-preloading .scroll-indicator,
+    html.is-preloading .hero-sidebar-flank > * {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
+    .hero-sidebar-flank,
+    .hero-sidebar-flank > * {
+        transition: none;
+    }
 }
 
 .flank-left {
@@ -98,6 +145,11 @@
 .text-stroke {
     color: transparent;
     -webkit-text-stroke: 1.5px rgb(255 255 255 / 0.56);
+    /* Tight line-height + uppercase glyph overshoot clips the stroke of
+       tall round letters (B, G, R) at the box edges — give the glyphs
+       a little breathing room via padding inside the inline box */
+    padding-right: 0.06em;
+    padding-bottom: 0.08em;
 }
 
 .hero-spotlight-wrapper {
@@ -157,11 +209,12 @@
 }
 
 .hero-meta-line {
-    font-family: var(--font-mono);
-    font-size: clamp(0.68rem, 0.78vw, 0.78rem);
-    letter-spacing: 0.14em;
+    font-family: var(--font-heading);
+    font-size: clamp(0.72rem, 0.82vw, 0.82rem);
+    font-weight: 500;
+    letter-spacing: 0.01em;
     color: rgb(255 255 255 / 0.62);
-    text-transform: uppercase;
+    text-transform: none;
     display: inline-flex;
     align-items: center;
     gap: 0.45rem;
@@ -204,6 +257,12 @@
     mask-image: linear-gradient(to bottom, #000 68%, transparent 100%);
     user-select: none;
     cursor: crosshair;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+}
+
+.hero-avatar-stage.is-ready #ascii-avatar-canvas {
+    opacity: 1;
 }
 
 /* ─── Hero Top-Right Quick Actions (Desktop) ─── */
@@ -218,15 +277,16 @@
 }
 
 .hero-quick-link {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
+    font-family: var(--font-heading);
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     color: #d1d5db;
     text-decoration: none;
     padding: 0.45rem 0.9rem;
     border-radius: 999px;
-    background: rgb(10 11 15 / 0.68);
+    background: rgb(13 13 15 / 0.72);
     border: 1px solid var(--border);
     transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
 }
