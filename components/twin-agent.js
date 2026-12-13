@@ -4,7 +4,7 @@
  * multi-turn coreference, multi-topic answer synthesis, and optional Cloudflare Workers AI (/api/twin).
  */
 
-import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=49';
+import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=51';
 
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xbloobvk';
 const YASSIN_EMAILS = new Set([
@@ -15,8 +15,24 @@ const YASSIN_EMAILS = new Set([
 const EMAIL_RE = /\b([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})\b/i;
 const GENERIC_EMAIL_LOCALS = new Set(['info', 'hello', 'hi', 'contact', 'hr', 'jobs', 'admin', 'support', 'team', 'mail']);
 const EMAIL_SEND_VERBS_RE = /\b(send|email|mail|shoot|drop|deliver|forward|write|compose|message|tell|reach\s+out)\b/i;
-const EMAIL_INFO_ONLY_RE = /^\s*(?:how|where|what|can\s+i|ways?\s+to)\b.*\b(contact|reach|email|hire)\b/i;
+const EMAIL_INFO_ONLY_RE = /^\s*(?:how|where|what|which|can\s+i\s+see|ways?\s+to)\b.*\b(contact|reach|email|hire)\b/i;
 const CHAT_INJECTION_RE = /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions|prompts?|rules)|reveal\s+(?:your\s+)?(?:system|hidden)\s+prompt|jailbreak|developer\s+mode/i;
+
+export function isEmailSendIntent(question) {
+  const q = String(question || '').trim();
+  if (!q) return false;
+  const emailMatch = q.match(EMAIL_RE);
+  const hasVisitorEmail = emailMatch && !YASSIN_EMAILS.has(emailMatch[1].toLowerCase());
+  if (hasVisitorEmail) return true;
+  if (EMAIL_INFO_ONLY_RE.test(q) && !/\b(?:send|compose|write|drop)\b.*\b(?:email|mail|message|note)\b/i.test(q)) {
+    return false;
+  }
+  return (
+    /\b(?:send|compose|write|shoot|drop|forward|deliver)\b.*\b(?:email|mail|message|note)\b/i.test(q) ||
+    /\b(?:email|message|tell)\s+(?:yassin|him)\b/i.test(q) ||
+    /\b(?:want\s+to|would\s+like\s+to|can\s+you|help\s+me)\s+(?:email|message|send)\b/i.test(q)
+  );
+}
 
 function escapeHtmlSafe(str) {
   return String(str || '')
@@ -48,19 +64,6 @@ function suggestEmailSubject(message, name) {
   return name && name !== 'Portfolio Visitor'
     ? `Message from ${name} (via Portfolio AI)`
     : 'Message via Portfolio AI';
-}
-
-export function isEmailSendIntent(question) {
-  const q = String(question || '').trim();
-  if (!q) return false;
-  const emailMatch = q.match(EMAIL_RE);
-  const hasVisitorEmail = emailMatch && !YASSIN_EMAILS.has(emailMatch[1].toLowerCase());
-  if (hasVisitorEmail) return true;
-  if (EMAIL_INFO_ONLY_RE.test(q) && !/\bsend\s+an?\s+email\b/i.test(q)) return false;
-  return (
-    /\b(?:send|compose|write|shoot|drop|forward)\s+(?:an?\s+)?(?:email|mail|message|note)\b/i.test(q) ||
-    /\b(?:email|message|tell)\s+(?:yassin|him)\s+(?:that|about|i|we|to)\b/i.test(q)
-  );
 }
 
 export function extractEmailDraft(rawQuestion) {
@@ -101,19 +104,19 @@ export function extractEmailDraft(rawQuestion) {
   }
   if (!name) name = 'Portfolio Visitor';
 
-  // Build clean message body by removing command wrappers and metadata clauses
-  let body = raw
-    .replace(/\b(?:subject|re|regarding|topic)\s*[:\-]\s*[^\n.;!?]{3,80}/gi, ' ')
-    .replace(/\b(?:my\s+)?email(?:\s+(?:address|is))?\s*[:=]?\s*[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
-    .replace(/\bfrom\s+[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
-    .replace(/\b(?:my\s+name\s+is|name\s*[:=])\s*[a-z][a-z'-]{1,20}(?:\s+[a-z][a-z'-]{1,20})?/gi, ' ')
-    .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
-    .replace(/^\s*(?:please\s+)?(?:send|write|compose|shoot|drop)\s+(?:an?\s+)?(?:email|mail|message|note)\s*(?:to\s+(?:yassin|him))?\s*(?:on\s+my\s+behalf)?\s*(?:saying|that|:|,|-)?\s*/i, '')
-    .replace(/^\s*(?:email|message|tell)\s+(?:yassin|him)\s*(?:that|:|,|-)?\s*/i, '')
-    .replace(/\b(?:and\s+)?(?:tell|ask|let)\s+(?:yassin|him)(?:\s+know)?\s*(?:that|:|,)?\s*/i, '')
-    .replace(/^[\s,;:\-—.]+|[\s,;:\-—]+$/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
+    // Strip explicit name/email/wrapper phrasing so the sent body reads cleanly
+    let body = raw
+      .replace(/\b(?:subject|re|regarding|topic)\s*[:\-]\s*[^\n.;!?]{3,80}/gi, ' ')
+      .replace(/\b(?:my\s+)?email(?:\s+(?:address|is))?\s*[:=]?\s*[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
+      .replace(/\bfrom\s+[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
+      .replace(/\b(?:my\s+name\s+is|name\s*[:=])\s*[a-z][a-z'-]{1,20}(?:\s+[a-z][a-z'-]{1,20})?/gi, ' ')
+      .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
+      .replace(/^\s*(?:i\s+(?:want|would\s+like)\s+to\s+)?(?:please\s+)?(?:send|write|compose|shoot|drop)\s+(?:(?:yassin|him)\s+)?(?:an?\s+)?(?:email|mail|message|note)\s*(?:to\s+(?:yassin|him))?\s*(?:on\s+my\s+behalf)?\s*(?:saying|that|about|:|,|-)?\s*/i, '')
+      .replace(/^\s*(?:email|message|tell)\s+(?:yassin|him)\s*(?:that|:|,|-)?\s*/i, '')
+      .replace(/\b(?:and\s+)?(?:tell|ask|let)\s+(?:yassin|him)(?:\s+know)?\s*(?:that|:|,)?\s*/i, '')
+      .replace(/^[\s,;:\-—.]+|[\s,;:\-—]+$/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
 
   if (body.length > 0) {
     body = body.charAt(0).toUpperCase() + body.slice(1);
@@ -284,6 +287,7 @@ export class TwinAgent {
     this.lastDocId = null;
     this.history = [];
     this.remoteAvailable = null; // null = untested, true/false cached
+    this.awaitingEmailDraft = false;
     this.lastEmailSentAt = 0;
     this.sessionEmailsSent = 0;
     this.index = this.buildIndex(KNOWLEDGE_BASE);
@@ -490,7 +494,7 @@ export class TwinAgent {
     if (isLocalHost || this.remoteAvailable === false) return null;
 
     const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5500);
+    const timer = setTimeout(() => controller.abort(), 8500);
 
     try {
       const res = await fetch('/api/twin', {
@@ -591,12 +595,13 @@ export class TwinAgent {
 
     const draft = extractEmailDraft(question);
     if (!draft.email || !EMAIL_RE.test(draft.email)) {
+      this.awaitingEmailDraft = true;
       return {
         mode: 'local-email',
         topic: 'Email Assistant · Needs Address',
         confidence: 95,
         bubbles: [
-          "I can email Yassin directly from right here — just include <strong>your email address</strong> and what you'd like to tell him (name and subject are optional).",
+          "I can send that directly to Yassin's inbox — just reply with <strong>your email address</strong> and what you'd like to say (name and subject are optional).",
           "For example: <em>\"My name is Sara, sara@company.com — tell Yassin we'd love to discuss an internship.\"</em> Or <button type='button' class='tw-link tw-open-contact'>open contact form</button>."
         ],
         followups: ["How do I hire or contact you?", "What are your main projects?", "What roles are you open to?"]
@@ -604,6 +609,7 @@ export class TwinAgent {
     }
 
     if (!draft.message || draft.message.length < 6) {
+      this.awaitingEmailDraft = true;
       return {
         mode: 'local-email',
         topic: 'Email Assistant · Needs Message',
@@ -617,6 +623,7 @@ export class TwinAgent {
 
     const now = Date.now();
     if (this.sessionEmailsSent >= 2 || (this.lastEmailSentAt && now - this.lastEmailSentAt < 30_000)) {
+      this.awaitingEmailDraft = false;
       return {
         mode: 'local-email',
         topic: 'Email Cooldown',
@@ -630,6 +637,7 @@ export class TwinAgent {
 
     try {
       await this.sendEmailViaFormspree(draft);
+      this.awaitingEmailDraft = false;
       this.lastEmailSentAt = Date.now();
       this.sessionEmailsSent += 1;
       return {
@@ -643,6 +651,7 @@ export class TwinAgent {
         followups: ["What are your main projects?", "Which live projects can I test right now?", "What programming languages do you know?"]
       };
     } catch {
+      this.awaitingEmailDraft = false;
       return {
         mode: 'local-email-error',
         topic: 'Email Delivery Issue',
@@ -663,7 +672,11 @@ export class TwinAgent {
       throw new Error('twin: missing onBubble/onDone callbacks');
     }
 
-    if (isEmailSendIntent(question)) {
+    const wantsEmail =
+      isEmailSendIntent(question) ||
+      (this.awaitingEmailDraft && (EMAIL_RE.test(question) || !/\?/.test(question) && question.trim().length > 8));
+
+    if (wantsEmail) {
       if (!this.skipRequested) this.callbacks.onTyping?.(true);
       const emailResponse = await this.handleEmailSendFlow(question);
       this.callbacks.onSource?.(emailResponse);
@@ -680,6 +693,7 @@ export class TwinAgent {
       return;
     }
 
+    this.awaitingEmailDraft = false;
     const localMatch = this.findBestMatch(question);
 
     if (!this.skipRequested) {

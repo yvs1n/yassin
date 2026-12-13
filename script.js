@@ -4,11 +4,11 @@
  * canvas and interactive dock on idle so the first frame is never blocked.
  */
 
-import { AsciiAvatar } from './components/ascii-avatar.js?v=40';
+import { AsciiAvatar } from './components/ascii-avatar.js?v=41';
 import { initHeroLayout, updateMobileHeroLayout } from './components/hero-layout.js?v=1';
 
 function loadSecondaryUI(avatar) {
-  import('./data/twin-knowledge.js?v=49')
+  import('./data/twin-knowledge.js?v=51')
     .then(({ getYassinAge }) => {
       const age = String(getYassinAge());
       document.querySelectorAll('[data-age-years]').forEach((el) => {
@@ -21,7 +21,7 @@ function loadSecondaryUI(avatar) {
     .then(({ initNeuralCanvas }) => initNeuralCanvas())
     .catch((error) => console.error('Neural canvas failed to load', error));
 
-  import('./components/twin-dock.js?v=68')
+  import('./components/twin-dock.js?v=70')
     .then(({ initTwinDock }) => initTwinDock({ avatar }))
     .catch((error) => console.error('Chat dock failed to load', error));
 

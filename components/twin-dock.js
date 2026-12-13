@@ -4,7 +4,7 @@
  * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=51';
+import { TwinAgent } from './twin-agent.js?v=53';
 
 
 function escapeHtml(str) {
@@ -146,17 +146,19 @@ export function initTwinDock({ avatar }) {
     }
   }
 
-  const POKE_QUIPS = [
-    'Hey — try asking AI.',
-    'The Ask bar works.',
-    'Not a stress ball.'
-  ];
   avatar?.setOnPoke?.((count) => {
     if (isListening || isTranscribing || twin.isProcessing) return;
-    if (count === 4 || count === 6 || (count > 6 && count % 3 === 0)) {
-      const idx = count === 4 ? 0 : Math.floor((count - 6) / 3) % POKE_QUIPS.length;
-      showInputNotice(POKE_QUIPS[idx]);
+    if (count === 4) {
+      showInputNotice('Hey — try asking AI.');
+    } else if (count === 11) {
+      showInputNotice('Seriously, use Ask.');
+    } else if (count === 19 || (count > 19 && (count - 19) % 8 === 0)) {
+      showInputNotice('Not a stress ball.');
     }
+  });
+  avatar?.setOnPokeCalm?.((peakCount) => {
+    if (isListening || isTranscribing || twin.isProcessing) return;
+    showInputNotice(peakCount >= 11 ? 'Finally.' : 'Appreciate it.');
   });
 
   const twin = new TwinAgent({

@@ -14,8 +14,8 @@
 import { KNOWLEDGE_BASE, buildTwinSystemPrompt, resolveAgeTokens } from '../../data/twin-knowledge.js';
 
 const MODELS = [
-  { id: '@cf/meta/llama-3.1-8b-instruct-fast', neurons: 120 },
-  { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', neurons: 400 }
+  { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', neurons: 360 },
+  { id: '@cf/meta/llama-3.1-8b-instruct-fast', neurons: 120 }
 ];
 
 /* ── Guard rails ────────────────────────────────────────────────────── */
@@ -145,13 +145,16 @@ function extractText(result) {
 }
 
 function buildContextSlice(contextIds = []) {
-  const wanted = Array.isArray(contextIds) ? contextIds.slice(0, 3) : [];
-  const selected = wanted.length
-    ? KNOWLEDGE_BASE.filter((d) => wanted.includes(d.id))
-    : [];
+  const cleanIds = Array.isArray(contextIds) ? contextIds.slice(0, 4) : [];
+  // Enrich broad or empty matches with key overview entries so the LLM always has specific facts
+  const fallbackIds = ['navicampus', 'blackboarder', 'experience_teaching_leadership', 'website_features'];
+  const wanted = cleanIds.length && !(cleanIds.length === 1 && cleanIds[0] === 'smalltalk')
+    ? cleanIds
+    : [...new Set([...cleanIds, ...fallbackIds])].slice(0, 4);
 
+  const selected = KNOWLEDGE_BASE.filter((d) => wanted.includes(d.id));
   if (!selected.length) return '';
-  return '\n\nRelevant Project/Topic Details:\n' + selected
+  return '\n\nRelevant Portfolio Details:\n' + selected
     .map((doc) => `[${doc.topic}]\n${resolveAgeTokens(doc.bubbles.map(stripHtml).join(' '))}`)
     .join('\n\n');
 }
@@ -267,8 +270,8 @@ export async function onRequestPost({ request, env }) {
     try {
       const result = await env.AI.run(model.id, {
         messages,
-        max_tokens: 240,  // hard cap: cost per request is bounded
-        temperature: 0.35
+        max_tokens: 420,  // rich detailed replies, hard cost cap per call
+        temperature: 0.45
       });
 
       const rawText = extractText(result);

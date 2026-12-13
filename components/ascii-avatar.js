@@ -74,7 +74,9 @@ export class AsciiAvatar {
     this.lastPokeAt = 0;
     this.pokeUntil = 0;
     this.shakeUntil = 0;
+    this.pokeCalmTimer = null;
     this.onPoke = options.onPoke || null;
+    this.onPokeCalm = options.onPokeCalm || null;
 
     // Blink state (fires idle blinks and phrase pauses without locking RAF)
     this.blink = 0;
@@ -372,12 +374,15 @@ export class AsciiAvatar {
 
   drawStatusGlyph() {
     const now = performance.now();
-    const isAnnoyed = this.pokeCount >= 5 && now < this.pokeUntil && !this.isTalking;
+    const isAnnoyed = this.pokeCount >= 4 && now < this.pokeUntil && !this.isTalking;
     const isThinking = this.isThinking && !this.isTalking;
     if (!isThinking && !isAnnoyed) return;
 
     const { cols, rows } = this.crop;
-    const glyph = isAnnoyed ? '!!' : '?';
+    let glyph = '?';
+    if (!isThinking && isAnnoyed) {
+      glyph = this.pokeCount >= 19 ? '!!!' : this.pokeCount >= 11 ? '!!' : '!';
+    }
     const x = cols * 0.665 * ((this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect));
     const pulse = 0.78 + 0.22 * Math.sin(now * 0.008);
     const bob = isThinking ? Math.sin(now * 0.005) * 1.6 : (Math.random() - 0.5) * 1.4;
@@ -394,7 +399,7 @@ export class AsciiAvatar {
     if (!this.ready || !this.crop || !this.baseCanvas) return;
     const { cols, rows } = this.crop;
     const now = performance.now();
-    const hasStatusGlyph = this.isThinking || (this.pokeCount >= 5 && now < this.pokeUntil && !this.isTalking);
+    const hasStatusGlyph = this.isThinking || (this.pokeCount >= 4 && now < this.pokeUntil && !this.isTalking);
     const hasBodyMotion =
       Math.abs(this.headTilt) > 0.001 ||
       Math.abs(this.headX) > 0.04 ||
@@ -555,6 +560,10 @@ export class AsciiAvatar {
     this.onPoke = typeof fn === 'function' ? fn : null;
   }
 
+  setOnPokeCalm(fn) {
+    this.onPokeCalm = typeof fn === 'function' ? fn : null;
+  }
+
   triggerBlink() {
     if (this.reduceMotion || this.blinkPhase > 0) return;
     this.blinkPhase = 0.01;
@@ -605,7 +614,8 @@ export class AsciiAvatar {
   handlePoke(offsetX) {
     if (this.reduceMotion || !this.ready || this.isTalking) return;
     const now = performance.now();
-    this.pokeCount = (now - this.lastPokeAt < 3800) ? this.pokeCount + 1 : 1;
+    clearTimeout(this.pokeCalmTimer);
+    this.pokeCount = (now - this.lastPokeAt < 4500) ? this.pokeCount + 1 : 1;
     this.lastPokeAt = now;
 
     const canvasW = this.canvas.clientWidth || 1;
@@ -613,40 +623,68 @@ export class AsciiAvatar {
     const dx = Math.max(-1, Math.min(1, dxRaw || 0.25));
     const pushDir = dx >= 0 ? -1 : 1;
 
-    if (this.pokeCount <= 2) {
-      // Tap 1-2: quick startled blink + tiny flinch away
+    if (this.pokeCount <= 3) {
+      // Tap 1-3: startled blink + subtle flinch away
       this.triggerBlink();
-      this.targetHeadX = pushDir * 2.2;
-      this.targetHeadTilt = pushDir * 0.028;
-      this.targetHeadY = -0.8;
-      this.targetBrowLift = 0.7;
+      this.targetHeadX = pushDir * 1.8;
+      this.targetHeadTilt = pushDir * 0.022;
+      this.targetHeadY = -0.6;
+      this.targetBrowLift = 0.6;
       this.targetSquint = 0;
-      this.targetEyeShiftX = -pushDir * 0.6;
+      this.targetEyeShiftX = -pushDir * 0.55;
       this.pokeUntil = now + 380;
       this.exprDecayAt = this.pokeUntil;
-    } else if (this.pokeCount <= 5) {
-      // Tap 3-5: skeptical squint + suspicious head tilt
-      this.targetHeadX = pushDir * 2.4;
-      this.targetHeadTilt = pushDir * 0.042;
-      this.targetHeadY = -1.7;
-      this.targetBrowLift = -0.7;
-      this.targetSquint = 0.62;
-      this.targetEyeShiftX = -pushDir * 0.85;
-      this.pokeUntil = now + 820;
+    } else if (this.pokeCount <= 10) {
+      // Tap 4-10: annoyed warning tier
+      this.targetHeadX = pushDir * 2.2;
+      this.targetHeadTilt = pushDir * 0.036;
+      this.targetHeadY = -1.4;
+      this.targetBrowLift = -0.65;
+      this.targetSquint = 0.56;
+      this.targetEyeShiftX = -pushDir * 0.8;
+      this.pokeUntil = now + 1000;
       this.exprDecayAt = this.pokeUntil;
-    } else {
-      // Tap 6+: exasperated shake + deep furrow + annoyed squint
+    } else if (this.pokeCount <= 18) {
+      // Tap 11-18: visibly frustrated head shake & furrow
       this.triggerBlink();
-      this.shakeUntil = now + 540;
+      this.shakeUntil = now + 480;
       this.pokeUntil = now + 1150;
       this.exprDecayAt = this.pokeUntil;
-      this.targetHeadY = 0.8;
-      this.targetBrowLift = -1.0;
-      this.targetSquint = 0.78;
+      this.targetHeadY = 0.7;
+      this.targetBrowLift = -0.9;
+      this.targetSquint = 0.74;
       this.targetEyeShiftX = 0;
+      this.targetEyeShiftY = 0;
+    } else {
+      // Tap 19+: peak annoyance shake + deep squint
+      this.triggerBlink();
+      this.shakeUntil = now + 620;
+      this.pokeUntil = now + 1300;
+      this.exprDecayAt = this.pokeUntil;
+      this.targetHeadY = 1.0;
+      this.targetBrowLift = -1.0;
+      this.targetSquint = 0.86;
+      this.targetEyeShiftX = 0;
+      this.targetEyeShiftY = 0;
     }
 
     this.onPoke?.(this.pokeCount);
+
+    if (this.pokeCount >= 4) {
+      const peaked = this.pokeCount;
+      this.pokeCalmTimer = setTimeout(() => {
+        const settledNow = performance.now();
+        this.pokeCount = 0;
+        if (!this.isTalking && !this.isThinking && !this.isListening && this.visible) {
+          this.triggerBlink();
+          this.targetHeadY = 1.3;
+          this.exprDecayAt = settledNow + 420;
+          this.startTalkingLoop();
+        }
+        this.onPokeCalm?.(peaked);
+      }, 2400);
+    }
+
     this.startTalkingLoop();
   }
 
@@ -887,6 +925,7 @@ export class AsciiAvatar {
   destroy() {
     clearTimeout(this.blinkTimer);
     clearTimeout(this.wanderTimer);
+    clearTimeout(this.pokeCalmTimer);
     this.stopTalkingLoop();
   }
 
