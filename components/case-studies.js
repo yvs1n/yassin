@@ -35,7 +35,7 @@ export const CASE_STUDIES = {
       'Instructors post exam dates and room shifts buried inside unstructured bilingual announcements across Blackboard Learn Ultra, leaving students missing deadlines without calendar feeds or grade forecasting.',
     metrics: [
       { value: '724', label: 'automated tests' },
-      { value: '7', label: 'UAE universities' },
+      { value: '7', label: 'UAE universities supported' },
       { value: 'AES-256', label: 'encrypted device sync' }
     ],
     highlights: [
@@ -72,9 +72,9 @@ export const CASE_STUDIES = {
     secondaryLabel: 'GitHub'
   },
   rustmyspotify: {
-    eyebrow: 'CASE STUDY · NATIVE RUST APP',
+    eyebrow: 'CASE STUDY · RUST DESKTOP APP',
     title: 'RustMySpotify',
-    subtitle: 'A Spotify desktop client built without Electron',
+    subtitle: 'A lightweight Spotify desktop client without Electron',
     problem:
       'Electron-based streaming clients ship a full Chromium bundle that uses hundreds of megabytes of RAM for static UI, and they still lack OS-level audio controls.',
     metrics: [

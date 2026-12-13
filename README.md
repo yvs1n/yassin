@@ -1,4 +1,4 @@
-# Yassin Ragab — AI & Full-Stack Developer Portfolio (`yassinr.me`)
+# Yassin Ragab — Computer Engineering Student · Full-Stack & Applied AI (`yassinr.me`)
 
 <div align="center">
   <img src="./img/favicon.svg" width="64" alt="YR Monogram" />

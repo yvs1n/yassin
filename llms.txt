@@ -1,16 +1,15 @@
 # Yassin Mohamed Ragab
 
-> Computer Engineering student at the University of Sharjah (2026–2030), Full-Stack Developer, and AI Engineer based in the UAE. Creator of NaviCampus and Blackboarder.
+> Computer Engineering Student · Full-Stack & Applied AI at the University of Sharjah (2026–2030), based in the UAE. Creator of NaviCampus and Blackboarder.
 
 ## Identity & Contact
 - Name: Yassin Mohamed Ragab (Yassin Ragab, `@yvs1n`)
 - Birthdate: August 13, 2008
-- Role: Computer Engineering Student & AI Systems Developer
+- Role: Computer Engineering Student · Full-Stack & Applied AI
 - Location: Sharjah & Ras Al Khaimah, United Arab Emirates
 - University: University of Sharjah (UOS), College of Computing & Informatics (2026–2030)
-- High School: GEMS Westminster School Ras Al Khaimah (Head Boy & Deputy Head Boy, 8 A*/A IGCSE Honors, Pearson Edexcel High Achiever)
-- Personal Email: yassinraggab@gmail.com
-- Work Email: yassin@navicampus.app
+- High School: GEMS Westminster School Ras Al Khaimah (Head Boy & Deputy Head Boy, 8 A*/A IGCSE Honors, A* A-Level Maths)
+- Email: yassinraggab@gmail.com
 - Portfolio: https://yassinr.me/
 - GitHub: https://github.com/yvs1n
 - LinkedIn: https://linkedin.com/in/yassinr
@@ -18,14 +17,14 @@
 - CV (PDF): https://yassinr.me/cv.pdf
 
 ## Projects
-- [NaviCampus](https://navicampus.app/): Campus map for the University of Sharjah with three route modes: shortest, coolest (through AC skywalks and shade), and step-free. Multi-floor pathfinding runs in the browser, so directions appear with no server round-trip.
-- [Blackboarder](https://blackboarder.pages.dev/) ([Chrome Web Store](https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb) · [GitHub](https://github.com/yvs1n/blackboarder-extension)): Chrome extension for Blackboard Learn Ultra, used across 7 UAE universities (UOS, UAEU, ADU, ZU, AUS, AUD, AURAK). Parses English and Arabic announcements for deadlines and room changes, projects UOS GPA, syncs with an encrypted key, and has 724 automated tests.
-- [AgyDock](https://github.com/yvs1n/agydock): Turns the Windows Copilot key into a private voice dock using Win32 `WH_KEYBOARD_LL` hooks, `whisper.cpp`, and KittenTTS (11 GitHub stars).
-- [RustMySpotify](https://rustmyspotify.yassinr.me/) ([GitHub](https://github.com/yvs1n/rustmyspotify)): Spotify desktop client written in Rust, with a per-app audio mixer and no Electron runtime.
+- [NaviCampus](https://navicampus.app/): Campus map for universities with three route modes: shortest, coolest (through AC skywalks and shade), and step-free. Multi-floor pathfinding runs in the browser, so directions appear with no server round-trip.
+- [Blackboarder](https://blackboarder.pages.dev/) ([Chrome Web Store](https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb) · [GitHub](https://github.com/yvs1n/blackboarder-extension)): Chrome extension for Blackboard Learn Ultra supporting 7 UAE universities (UOS, UAEU, ADU, ZU, AUS, AUD, AURAK). Parses English and Arabic announcements for deadlines and room changes, projects UOS GPA, syncs with an encrypted key, and has 724 automated tests.
+- [AgyDock](https://github.com/yvs1n/agydock): Turns the Windows Copilot key into a private voice dock using Win32 `WH_KEYBOARD_LL` hooks, `whisper.cpp`, and KittenTTS.
+- [RustMySpotify](https://rustmyspotify.yassinr.me/) ([GitHub](https://github.com/yvs1n/rustmyspotify)): Lightweight Spotify desktop client built in Rust, with a per-app audio mixer and no Electron runtime.
 - [Antigravity Wrapped](https://agywrapped.yassinr.me/) ([GitHub](https://github.com/yvs1n/antigravitywrapped)): Coding year-in-review that aggregates locally, renders 1080×1920 WebGL2 cards, and sends them to your phone once via QR.
 - [Masrufi](https://masrufi.pages.dev/): Money planner for AED salaries — salary breakdown, tuition runway, and iPhone Action Button quick logging (React 19 + Firestore).
 - [QRTendance](https://qrtendance-app.web.app/): Attendance app with a rotating QR code and a location check, built for Pearson Edexcel teaching cohorts.
-- [AgyPet](https://agypet.pages.dev/) ([GitHub](https://github.com/yvs1n/agypet)): ~429 KB desktop pet in C# (.NET 8 NativeAOT) that reacts to 20 live coding states on Windows, macOS, and Linux.
+- [AgyPet](https://agypet.pages.dev/) ([GitHub](https://github.com/yvs1n/agypet)): ~429 KB C# (.NET 8 NativeAOT) desktop pet that reacts to 20 live coding states on Windows, macOS, and Linux.
 - [Homeworker](https://homeworker-five.vercel.app/) ([GitHub](https://github.com/yvs1n/homeworker)): Study tutor that walks you through a problem step by step instead of giving the answer.
 - [Elementa](https://elementaa.vercel.app/) ([GitHub](https://github.com/yvs1n/elementa)): Science learning site with lessons, progress tracking, and video walkthroughs.
 - [British Curriculum 101](https://bc101.pages.dev/) ([GitHub](https://github.com/yvs1n/bc101/)): Study notes and practice for the British curriculum, with a built-in page summarizer.
@@ -33,16 +32,17 @@
 - [SSFIM](https://ssfim.pages.dev/) & [TranZ](https://tranz.pages.dev/) ([GitHub](https://github.com/yvs1n/tranz)): 2023 school builds — a space-settlement proposal presented to GEMS SVP Ranju Anand, and a CodeX UAE web creation competition finalist.
 
 ## Core Technical Stack
-- Languages: TypeScript, JavaScript (ES6+), Python, Rust, C# (.NET 8 NativeAOT / WPF)
-- Frontend & Graphics: WebGL, Canvas 2D, Leaflet, React 19, Next.js, GSAP
-- Cloud & Infra: Cloudflare Pages & Workers, Durable Objects, Firebase (Firestore, RTDB), Vite, Vitest
-- AI & NLP: Client-side NLP pipelines, whisper.cpp, KittenTTS, Gemini API, hybrid inference systems
+- Core Languages: HTML5, CSS3, JavaScript (ES6+), Python, C++ (fundamentals)
+- Web, Cloud & Testing: TypeScript, React 19, Next.js, Vite, Vitest, Leaflet / Canvas, Cloudflare Pages & Workers, Firebase & Firestore
+- Applied AI & Desktop Tooling: Gemini & Workers AI, Bilingual NLP, whisper.cpp, Chrome MV3, Rust & C# (desktop builds via AI-assisted workflows), Premiere Pro
 
-## Leadership & Impact
-- Mentored 1,000+ students in A-Level Statistics and AS/IGCSE Physics as a Pearson Edexcel Teaching Assistant.
-- Ran the school's social media accounts, growing them to 500,000+ views.
-- Shipped 14 projects, most of them still live.
+## Honors, Leadership & Impact
+- 1st Place — Google Developer Groups DevFest Abu Dhabi Quiz; Echelon Scholars Merit Scholarship; GEMS Awards Nominee (2022–2023).
+- Delivered a live Arabic address at the First International Forum for Arabic Students (Sharjah, 2025) attended by H.H. Sheikh Dr. Sultan bin Muhammad Al Qasimi.
+- Mentored 1,000+ students in A-Level Statistics 1 and AS/IGCSE Physics as a Pearson Edexcel Teaching Assistant.
+- Ran GEMS Westminster RAK's social media accounts, growing them to 500,000+ views, and led AI photo restoration & color enhancement for 100+ seniors.
+- Freelanced on Fiverr ($150+ earned across custom Chrome themes, visual assets, and media projects) and shipped 14 projects.
 
 ## Quick Answers (GEO Citation Summary)
-- **What is Yassin Ragab known for?** Building NaviCampus (campus map with coolest and step-free routes) and Blackboarder (Arabic/English deadline and GPA extension), while studying Computer Engineering at the University of Sharjah.
-- **Is Yassin available for roles?** Yes — open to software engineering internships, AI engineering roles, and technical collaborations via yassinraggab@gmail.com or yassin@navicampus.app.
+- **What is Yassin Ragab known for?** Building NaviCampus (campus map for universities with coolest and step-free routes) and Blackboarder (Arabic/English deadline and GPA extension), while studying Computer Engineering at the University of Sharjah.
+- **Is Yassin available for roles?** Yes — open to software engineering internships, applied AI roles, and technical collaborations via yassinraggab@gmail.com.
