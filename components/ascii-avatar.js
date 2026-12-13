@@ -61,6 +61,8 @@ export class AsciiAvatar {
     this.targetEyeShiftY = 0;
     this.squint = 0;
     this.targetSquint = 0;
+    this.frown = 0;
+    this.targetFrown = 0;
     this.swayDir = 1;
     this.exprDecayAt = 0;
     this.wanderTimer = null;
@@ -269,23 +271,104 @@ export class AsciiAvatar {
     }
   }
 
+  /**
+   * Erase the resting closed smile and pull mouth corners into a tight, downturned frown.
+   */
+  drawFrownMouth(ramp, top, rimFloor) {
+    const { cols, rows } = this.crop;
+    const { tone, isSubject, rimFacing } = this.field;
+    const cw = (this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect);
+
+    const cxGrid = cols * 0.486;
+    const halfW = cols * 0.074;
+    const mx0 = Math.max(0, Math.floor(cxGrid - halfW));
+    const mx1 = Math.min(cols - 1, Math.ceil(cxGrid + halfW));
+    const my0 = Math.max(0, Math.floor(rows * 0.278));
+    const my1 = Math.min(rows - 1, Math.ceil(rows * 0.340));
+
+    this.ctx.clearRect(
+      Math.max(0, mx0 * cw - 0.5),
+      my0 * this.fs,
+      (mx1 - mx0 + 1) * cw + 1,
+      (my1 - my0 + 1) * this.fs
+    );
+
+    for (let y = my0; y <= my1; y++) {
+      const bufs = [];
+      for (let x = mx0; x <= mx1; x++) {
+        const u = (x - cxGrid) / halfW;
+        const absU = Math.min(1, Math.abs(u));
+        const edgeFade = Math.cos(absU * Math.PI * 0.5);
+        const seamY = rows * (0.299 + 0.022 * this.frown * Math.pow(absU, 1.55) - 0.004 * this.frown * (1 - absU));
+        const distFromSeam = y - seamY;
+
+        let srcY = y;
+        if (absU > 0.32 && distFromSeam < -0.4) {
+          // Lift upturned smile dimples out using smooth upper-cheek skin
+          const cornerBlend = Math.min(1, (absU - 0.32) / 0.45);
+          srcY = Math.max(my0 - 1, y - this.frown * 1.45 * cornerBlend);
+        } else if (distFromSeam > 0.6) {
+          srcY = Math.min(rows - 1, y + this.frown * 0.55);
+        }
+
+        const y0 = Math.max(0, Math.min(rows - 1, Math.floor(srcY)));
+        const y1 = Math.max(0, Math.min(rows - 1, Math.ceil(srcY)));
+        const fy = srcY - y0;
+        const p0 = y0 * cols + x;
+        const p1 = y1 * cols + x;
+        if (!isSubject[p0] && !isSubject[p1]) continue;
+
+        let sampleTone = tone[p0] * (1 - fy) + tone[p1] * fy;
+        if (Math.abs(distFromSeam) < 0.72 && absU < 0.90) {
+          sampleTone *= 1 - 0.72 * this.frown * Math.pow(Math.max(0, edgeFade), 0.35);
+        } else if (distFromSeam >= 0.72 && distFromSeam <= 1.85 && absU < 0.48) {
+          sampleTone = Math.min(1, sampleTone + 0.10 * this.frown * (1 - absU * 2));
+        } else if (this.frown > 0.75 && distFromSeam >= 2.0 && distFromSeam <= 2.9 && absU < 0.25) {
+          sampleTone = Math.max(0.08, sampleTone - 0.16 * this.frown);
+        }
+
+        const rim = rimFacing[p0] * (1 - fy) + rimFacing[p1] * fy;
+        let idx = Math.round(Math.pow(Math.max(0.08, sampleTone), this.gamma) * top);
+        idx = Math.max(1, Math.min(top, idx));
+        if (rim > 0.45) idx = Math.max(idx, rimFloor);
+
+        const r = rim > 0.6 ? 2 : rim > 0.25 ? 1 : 0;
+        const level = Math.round((idx / top) * (TONE_LEVELS - 1));
+        const k = r * TONE_LEVELS + level;
+        if (!bufs[k]) bufs[k] = new Array(mx1 + 1).fill(' ');
+        bufs[k][x] = ramp[idx];
+      }
+
+      for (let k = 0; k < bufs.length; k++) {
+        if (!bufs[k]) continue;
+        this.ctx.fillStyle = this.pal.css[k];
+        this.ctx.fillText(bufs[k].join(''), 0, y * this.fs);
+      }
+    }
+  }
+
   drawFaceBands(ramp, top, rimFloor) {
     const { cols, rows } = this.crop;
     const { tone, isSubject, rimFacing } = this.field;
     const cw = (this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect);
 
-    // Subtle brow raise / lower across brow ridge (rows ~17.5..19.5)
-    if (Math.abs(this.browLift) > 0.06) {
-      const bx0 = Math.floor(cols * 0.37);
-      const bx1 = Math.ceil(cols * 0.60);
-      const by0 = Math.max(0, Math.floor(rows * 0.175));
-      const by1 = Math.min(rows - 1, Math.ceil(rows * 0.197));
+    // Brow raise or angry V-furrow across brow ridge & glabella (rows ~16.8..20.2)
+    if (Math.abs(this.browLift) > 0.06 || this.frown > 0.04) {
+      const cx = cols * 0.486;
+      const bx0 = Math.floor(cols * 0.365);
+      const bx1 = Math.ceil(cols * 0.605);
+      const by0 = Math.max(0, Math.floor(rows * 0.168));
+      const by1 = Math.min(rows - 1, Math.ceil(rows * 0.202));
       this.ctx.clearRect(bx0 * cw, by0 * this.fs, (bx1 - bx0 + 1) * cw, (by1 - by0 + 1) * this.fs);
 
       for (let y = by0; y <= by1; y++) {
         const bufs = [];
         for (let x = bx0; x <= bx1; x++) {
-          const srcY = y + this.browLift * 0.85;
+          const distFromCenter = Math.abs(x - cx) / cols;
+          const innerFactor = Math.max(0, 1 - distFromCenter / 0.075);
+          const outerFactor = Math.max(0, (distFromCenter - 0.055) / 0.065);
+          // Positive browLift lifts dark brow upward; frown pulls inner brow down into a sharp V-scowl
+          const srcY = y + this.browLift * 0.85 - this.frown * 1.25 * innerFactor + this.frown * 0.45 * outerFactor;
           const y0 = Math.max(0, Math.min(rows - 1, Math.floor(srcY)));
           const y1 = Math.max(0, Math.min(rows - 1, Math.ceil(srcY)));
           const fy = srcY - y0;
@@ -293,7 +376,16 @@ export class AsciiAvatar {
           const p1 = y1 * cols + x;
           if (!isSubject[p0] && !isSubject[p1]) continue;
 
-          const sampleTone = tone[p0] * (1 - fy) + tone[p1] * fy;
+          let sampleTone = tone[p0] * (1 - fy) + tone[p1] * fy;
+          if (this.frown > 0.04) {
+            if (innerFactor > 0.25 && y >= rows * 0.180) {
+              sampleTone -= this.frown * 0.16 * innerFactor;
+            }
+            if (distFromCenter < 0.018 && y >= rows * 0.174) {
+              sampleTone -= this.frown * 0.24;
+            }
+            sampleTone = Math.max(0.08, sampleTone);
+          }
           const rim = rimFacing[p0] * (1 - fy) + rimFacing[p1] * fy;
           let idx = Math.round(Math.pow(sampleTone, this.gamma) * top);
           idx = Math.max(1, Math.min(top, idx));
@@ -312,16 +404,17 @@ export class AsciiAvatar {
       }
     }
 
-    // Eye blink, squint, and horizontal/vertical gaze tracking (rows ~19.5..21.8)
-    const eyeClose = Math.min(1, Math.max(this.blink, this.squint * 0.58));
-    if (eyeClose > 0.05 || Math.abs(this.eyeShiftX) > 0.10 || Math.abs(this.eyeShiftY) > 0.08) {
+    // Eye blink, angry glare, squint, and horizontal/vertical gaze tracking (rows ~19.5..21.8)
+    const eyeClose = Math.min(1, Math.max(this.blink, this.squint * 0.56));
+    if (eyeClose > 0.05 || this.frown > 0.04 || Math.abs(this.eyeShiftX) > 0.10 || Math.abs(this.eyeShiftY) > 0.08) {
+      const cx = cols * 0.486;
       const eyeWindows = [
         [Math.floor(cols * 0.386), Math.ceil(cols * 0.450)],
         [Math.floor(cols * 0.520), Math.ceil(cols * 0.586)]
       ];
       const ey0 = Math.max(0, Math.floor(rows * 0.194));
       const ey1 = Math.min(rows - 1, Math.ceil(rows * 0.217));
-      const lidTone = 0.22; // soft eyelid tone rather than stark empty gap
+      const lidTone = this.frown > 0.2 ? 0.15 : 0.22; // deeper lid shadow when glaring vs soft blink
 
       for (const [ex0, ex1] of eyeWindows) {
         this.ctx.clearRect(ex0 * cw, ey0 * this.fs, (ex1 - ex0 + 1) * cw, (ey1 - ey0 + 1) * this.fs);
@@ -349,7 +442,13 @@ export class AsciiAvatar {
             const baseTone = topTone * (1 - fy) + botTone * fy;
 
             const tClosed = isLidLine ? lidTone * 0.65 : lidTone;
-            const sampleTone = baseTone * (1 - eyeClose) + tClosed * eyeClose;
+            let sampleTone = baseTone * (1 - eyeClose) + tClosed * eyeClose;
+            if (this.frown > 0.04) {
+              const innerEye = Math.max(0, 1 - Math.abs(x - cx) / (cols * 0.105));
+              if (y - ey0 <= 0.7 + 1.05 * innerEye * this.frown) {
+                sampleTone *= (1 - 0.55 * this.frown);
+              }
+            }
             const topRim = rimFacing[p00] * (1 - fx) + rimFacing[p10] * fx;
             const botRim = rimFacing[p01] * (1 - fx) + rimFacing[p11] * fx;
             const rim = topRim * (1 - fy) + botRim * fy;
@@ -420,6 +519,7 @@ export class AsciiAvatar {
       Math.abs(this.headY) > 0.04;
     const hasFacialMotion =
       this.mouthOpen > 0.03 ||
+      this.frown > 0.04 ||
       this.blink > 0.05 ||
       this.squint > 0.05 ||
       Math.abs(this.eyeShiftX) > 0.10 ||
@@ -463,7 +563,7 @@ export class AsciiAvatar {
       this.ctx.textBaseline = 'top';
       this.ctx.textRendering = 'optimizeSpeed';
 
-      if (this.blink > 0.05 || this.squint > 0.05 || Math.abs(this.eyeShiftX) > 0.10 || Math.abs(this.eyeShiftY) > 0.08 || Math.abs(this.browLift) > 0.06) {
+      if (this.blink > 0.05 || this.squint > 0.05 || this.frown > 0.04 || Math.abs(this.eyeShiftX) > 0.10 || Math.abs(this.eyeShiftY) > 0.08 || Math.abs(this.browLift) > 0.06) {
         this.drawFaceBands(ramp, top, rimFloor);
       }
       if (this.mouthOpen > 0.03) {
@@ -476,6 +576,8 @@ export class AsciiAvatar {
           top,
           rimFloor
         );
+      } else if (this.frown > 0.04) {
+        this.drawFrownMouth(ramp, top, rimFloor);
       }
       if (hasStatusGlyph) {
         this.drawStatusGlyph();
@@ -613,6 +715,7 @@ export class AsciiAvatar {
       this.targetHeadY = 1.1;
       this.targetBrowLift = 0.38;
       this.targetSquint = 0;
+      this.targetFrown = 0;
       this.startTalkingLoop();
     } else if (!this.isTalking && !this.isThinking) {
       this.targetHeadTilt = 0;
@@ -645,39 +748,43 @@ export class AsciiAvatar {
       this.targetHeadY = -0.6;
       this.targetBrowLift = 0.6;
       this.targetSquint = 0;
+      this.targetFrown = 0;
       this.targetEyeShiftX = -pushDir * 0.55;
       this.pokeUntil = now + 380;
       this.exprDecayAt = this.pokeUntil;
     } else if (this.pokeCount <= 10) {
-      // Tap 4-10: annoyed warning tier
+      // Tap 4-10: annoyed warning tier — V-furrowed brows, glaring eyes, smile replaced by tense flat scowl
       this.targetHeadX = pushDir * 2.2;
       this.targetHeadTilt = pushDir * 0.036;
       this.targetHeadY = -1.4;
-      this.targetBrowLift = -0.65;
-      this.targetSquint = 0.56;
+      this.targetBrowLift = 0;
+      this.targetSquint = 0.48;
+      this.targetFrown = 0.68;
       this.targetEyeShiftX = -pushDir * 0.8;
       this.pokeUntil = now + 1000;
       this.exprDecayAt = this.pokeUntil;
     } else if (this.pokeCount <= 18) {
-      // Tap 11-18: visibly frustrated head shake & furrow
+      // Tap 11-18: visibly mad — deep V-furrow, sharp glare, downturned frown
       this.triggerBlink();
       this.shakeUntil = now + 480;
       this.pokeUntil = now + 1150;
       this.exprDecayAt = this.pokeUntil;
       this.targetHeadY = 0.7;
-      this.targetBrowLift = -0.9;
-      this.targetSquint = 0.74;
+      this.targetBrowLift = 0;
+      this.targetSquint = 0.62;
+      this.targetFrown = 0.92;
       this.targetEyeShiftX = 0;
       this.targetEyeShiftY = 0;
     } else {
-      // Tap 19+: peak annoyance shake + deep squint
+      // Tap 19+: peak fury — maximum brow scowl, intense glare, deep downturned mouth
       this.triggerBlink();
       this.shakeUntil = now + 620;
       this.pokeUntil = now + 1300;
       this.exprDecayAt = this.pokeUntil;
       this.targetHeadY = 1.0;
-      this.targetBrowLift = -1.0;
-      this.targetSquint = 0.86;
+      this.targetBrowLift = 0;
+      this.targetSquint = 0.72;
+      this.targetFrown = 1.0;
       this.targetEyeShiftX = 0;
       this.targetEyeShiftY = 0;
     }
@@ -711,6 +818,7 @@ export class AsciiAvatar {
       this.targetHeadX = 1.4;
       this.targetHeadY = -1.2;
       this.targetBrowLift = -0.35;
+      this.targetFrown = 0;
       this.startTalkingLoop();
     } else if (!this.isTalking) {
       this.targetHeadTilt = 0;
@@ -796,6 +904,7 @@ export class AsciiAvatar {
     if (this.isTalking === next) return;
     this.isTalking = next;
     if (next) {
+      this.targetFrown = 0;
       this.startTalkingLoop();
     } else if (!this.isThinking) {
       this.targetHeadTilt = 0;
@@ -826,6 +935,7 @@ export class AsciiAvatar {
         }
         this.targetBrowLift = 0;
         this.targetSquint = 0;
+        this.targetFrown = 0;
       }
 
       if (this.visible && now - this.lastTime >= 15) {
@@ -887,6 +997,7 @@ export class AsciiAvatar {
         this.eyeShiftX += (this.targetEyeShiftX - this.eyeShiftX) * 0.26;
         this.eyeShiftY += (this.targetEyeShiftY - this.eyeShiftY) * 0.26;
         this.squint += (this.targetSquint - this.squint) * 0.24;
+        this.frown += (this.targetFrown - this.frown) * 0.26;
 
         const settled =
           !this.isTalking &&
@@ -897,6 +1008,7 @@ export class AsciiAvatar {
           this.blinkPhase === 0 &&
           this.mouthOpen <= 0.02 &&
           Math.abs(this.targetSquint - this.squint) <= 0.02 &&
+          Math.abs(this.targetFrown - this.frown) <= 0.02 &&
           Math.abs(this.targetEyeShiftX - this.eyeShiftX) <= 0.03 &&
           Math.abs(this.targetEyeShiftY - this.eyeShiftY) <= 0.03 &&
           Math.abs(poseTilt - this.headTilt) <= 0.0012 &&
@@ -915,6 +1027,7 @@ export class AsciiAvatar {
           this.eyeShiftX = this.targetEyeShiftX;
           this.eyeShiftY = this.targetEyeShiftY;
           this.squint = this.targetSquint;
+          this.frown = this.targetFrown;
           this.blink = 0;
           this.raf = null;
           this.draw();

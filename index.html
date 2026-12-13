@@ -320,7 +320,7 @@
             transition: transform 0.35s ease;
         }
     </style>
-    <link rel="stylesheet" href="styles/base.css?v=54">
+    <link rel="stylesheet" href="styles/base.css?v=55">
     <link rel="stylesheet" href="styles/hero.css?v=46">
     <link rel="stylesheet" href="styles/twin-dock.css?v=48">
     <link rel="stylesheet" href="styles/responsive.css?v=43">
@@ -523,11 +523,15 @@
                     </button>
                 </div>
 
-                <div class="scroll-indicator" id="scroll-down-btn">
-                    <span>Scroll</span>
-                    <div class="scroll-line"></div>
-                    <div class="scroll-arrow"></div>
-                </div>
+                <button type="button" class="scroll-indicator" id="scroll-down-btn" aria-label="Scroll to Projects">
+                    <span class="scroll-indicator-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 5v14"/>
+                            <path d="m19 12-7 7-7-7"/>
+                        </svg>
+                    </span>
+                    <span class="scroll-indicator-label">Scroll</span>
+                </button>
             </section>
 
             <!-- Panel 01: Selected Projects -->
@@ -1151,7 +1155,7 @@
     </div>
 
     <script src="components/portfolio-core.js?v=49" defer></script>
-    <script type="module" src="script.js?v=64"></script>
+    <script type="module" src="script.js?v=65"></script>
 </body>
 
 </html>
