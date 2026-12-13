@@ -140,10 +140,24 @@ export function initTwinDock({ avatar }) {
       toggleBtn.setAttribute('aria-expanded', String(isExpanded));
       toggleBtn.setAttribute('aria-label', isExpanded ? 'Minimize chat panel' : 'Expand chat options');
     }
+    avatar?.setAttentive?.(isExpanded);
     if (isExpanded) {
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
     }
   }
+
+  const POKE_QUIPS = [
+    'Hey — try asking AI.',
+    'The Ask bar works.',
+    'Not a stress ball.'
+  ];
+  avatar?.setOnPoke?.((count) => {
+    if (isListening || isTranscribing || twin.isProcessing) return;
+    if (count === 4 || count === 6 || (count > 6 && count % 3 === 0)) {
+      const idx = count === 4 ? 0 : Math.floor((count - 6) / 3) % POKE_QUIPS.length;
+      showInputNotice(POKE_QUIPS[idx]);
+    }
+  });
 
   const twin = new TwinAgent({
     onStart: (question) => {
@@ -365,6 +379,7 @@ export function initTwinDock({ avatar }) {
 
     const setListeningState = (active, keepPlaceholder = false) => {
       isListening = active;
+      avatar?.setListening?.(active);
       micBtn.classList.toggle('is-listening', active);
       micBtn.setAttribute('aria-pressed', String(active));
       micBtn.setAttribute('aria-label', active ? 'Stop recording' : 'Ask by voice');

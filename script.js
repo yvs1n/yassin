@@ -4,7 +4,7 @@
  * canvas and interactive dock on idle so the first frame is never blocked.
  */
 
-import { AsciiAvatar } from './components/ascii-avatar.js?v=37';
+import { AsciiAvatar } from './components/ascii-avatar.js?v=38';
 import { initHeroLayout, updateMobileHeroLayout } from './components/hero-layout.js?v=1';
 
 function loadSecondaryUI(avatar) {
@@ -21,7 +21,7 @@ function loadSecondaryUI(avatar) {
     .then(({ initNeuralCanvas }) => initNeuralCanvas())
     .catch((error) => console.error('Neural canvas failed to load', error));
 
-  import('./components/twin-dock.js?v=65')
+  import('./components/twin-dock.js?v=67')
     .then(({ initTwinDock }) => initTwinDock({ avatar }))
     .catch((error) => console.error('Chat dock failed to load', error));
 
