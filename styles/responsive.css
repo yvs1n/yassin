@@ -128,18 +128,24 @@
         font-size: 0.72rem;
     }
 
-    /* 4. Navigation buttons in dedicated right column */
+    /* 4. Navigation buttons in dedicated right column (compact strip on reading panels) */
     .mobile-nav-controls {
         position: fixed;
-        bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(0.95rem + env(safe-area-inset-bottom, 0px));
         right: 0.85rem;
+        gap: 0.45rem;
         z-index: 9000;
     }
 
+    body.panel-reading .mobile-nav-controls {
+        flex-direction: row;
+    }
+
     .nav-btn {
-        width: 3.1rem;
-        height: 3.1rem;
-        font-size: 1.1rem;
+        width: 2.55rem;
+        height: 2.55rem;
+        font-size: 1rem;
+        background: rgb(16 16 19 / 0.88);
     }
 
     .scroll-indicator,
@@ -152,9 +158,9 @@
 @media (max-width: 900px) {
     .twin-dock-wrapper,
     .twin-dock-wrapper.is-expanded {
-        bottom: calc(1.1rem + env(safe-area-inset-bottom, 0px));
+        bottom: calc(0.95rem + env(safe-area-inset-bottom, 0px));
         left: 0.85rem;
-        right: 4.8rem;
+        right: 4rem;
         width: auto;
         transform: none;
     }
