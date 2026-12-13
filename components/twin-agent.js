@@ -377,13 +377,14 @@ export class TwinAgent {
       clearTimeout(timer);
 
       if (!res.ok) {
-        this.remoteAvailable = false;
         return null;
       }
 
       const data = await res.json();
       if (!data?.enabled || !Array.isArray(data.bubbles) || !data.bubbles.length) {
-        this.remoteAvailable = false;
+        if (['no-binding', 'disabled-by-flag', 'daily-budget'].includes(data?.reason)) {
+          this.remoteAvailable = false;
+        }
         return null;
       }
 

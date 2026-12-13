@@ -36,6 +36,12 @@ export class AsciiAvatar {
     this.ready = false;
     this.visible = true;
     this.isTalking = false;
+    this.mouthOpen = 0;
+    this.wordPulse = 0;
+    this.reduceMotion =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pointer = null;
     this.raf = null;
     this.lastTime = 0;
@@ -151,6 +157,56 @@ export class AsciiAvatar {
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.ctx.drawImage(this.baseCanvas, 0, 0);
 
+    // Lower-lip / chin deformation driven by real speech cadence (zero twitchy glyphs)
+    if (this.mouthOpen > 0.02) {
+      const cwDev = this.canvas.width / cols;
+      const chDev = this.canvas.height / rows;
+      const xLeft = Math.round(cols * 0.43 * cwDev);
+      const xRight = Math.round(cols * 0.57 * cwDev);
+      const midX = (xLeft + xRight) * 0.5;
+      const halfW = Math.max(1, (xRight - xLeft) * 0.5);
+
+      const seamYDev = Math.round(rows * 0.304 * chDev);
+      const chinYDev = Math.round(rows * 0.378 * chDev);
+      const srcH = Math.max(4, chinYDev - seamYDev);
+      const maxDrop = this.mouthOpen * 1.85 * chDev;
+
+      // Dark oral cavity revealed under anchored upper lip
+      this.ctx.globalCompositeOperation = 'source-over';
+      this.ctx.fillStyle = '#050505';
+      this.ctx.beginPath();
+      this.ctx.ellipse(
+        midX,
+        seamYDev + maxDrop * 0.48,
+        halfW * 0.88,
+        Math.max(1, maxDrop * 0.58),
+        0,
+        0,
+        Math.PI * 2
+      );
+      this.ctx.fill();
+
+      // Tapered vertical strips shift the real lower lip down while pinning the chin bottom
+      const sliceW = Math.max(2, Math.round(cwDev * 0.9));
+      for (let sx = xLeft; sx < xRight; sx += sliceW) {
+        const sw = Math.min(sliceW, xRight - sx);
+        const u = ((sx + sw * 0.5) - midX) / halfW;
+        const cornerWeight = Math.cos(Math.min(1, Math.abs(u)) * Math.PI * 0.5);
+        const drop = maxDrop * cornerWeight;
+        if (drop < 0.4) continue;
+
+        this.ctx.fillStyle = '#050505';
+        this.ctx.fillRect(sx, seamYDev, sw, drop + 0.5);
+
+        const destH = Math.max(2, srcH - drop);
+        this.ctx.drawImage(
+          this.baseCanvas,
+          sx, seamYDev, sw, srcH,
+          sx, seamYDev + drop, sw, destH
+        );
+      }
+    }
+
     // Silhouette-only spotlight highlight using source-atop
     if (this.pointer) {
       this.ctx.globalCompositeOperation = 'source-atop';
@@ -167,54 +223,53 @@ export class AsciiAvatar {
       this.ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Talking mouth — DISABLED for now (see concepts/handoff.md):
-    // the shape-cycle read as a subtle twitch on the ASCII face and was
-    // parked pending a better animation approach. The full mechanism is
-    // preserved below (commented) and in git history — to re-enable,
-    // uncomment this block and the setTalking wiring in twin-dock.js.
-    //
-    // if (this.isTalking) {
-    //   this.ctx.globalCompositeOperation = 'source-over';
-    //   const mx0 = Math.round(cols * 0.42);
-    //   const mx1 = Math.round(cols * 0.58);
-    //   const my0 = Math.round(rows * 0.285);
-    //   const my1 = Math.round(rows * 0.35);
-    //   const phases = [
-    //     ['+~+~+', '+- -+', ' ~~~ '],
-    //     ['+-- -+', '~ o ~', ' ~~~ '],
-    //     ['~- -~', ' --- ', ' ~~+~~ '],
-    //     ['+~*~+', '~ ~ ~', ' --- ']
-    //   ];
-    //   const phase = phases[Math.floor(Date.now() / 125) % phases.length];
-    //   const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    //   const rw = (mx1 - mx0 + 5) * cw;
-    //   const rh = (my1 - my0 + 4) * this.fs;
-    //   const rx = (mx0 - 2) * cw;
-    //   const ry = (my0 - 2) * this.fs;
-    //   this.ctx.drawImage(this.baseCanvas, rx * dpr, ry * dpr, rw * dpr, rh * dpr, rx, ry, rw, rh);
-    //   this.ctx.fillStyle = this.pal.css[this.pal.css.length - 1];
-    //   phase.forEach((line, li) => {
-    //     const y = my0 + li + 1;
-    //     const startX = mx0 + Math.floor((mx1 - mx0 + 1 - line.length) / 2);
-    //     for (let ci = 0; ci < line.length; ci++) {
-    //       const ch = line[ci];
-    //       if (ch !== ' ') this.ctx.fillText(ch, (startX + ci) * cw, y * this.fs);
-    //     }
-    //   });
-    // }
-
     this.ctx.restore();
   }
 
+  pulseTalkingWord() {
+    if (this.isTalking && !this.reduceMotion) {
+      this.wordPulse = 0.35;
+    }
+  }
+
   setTalking(isTalking) {
-    // Talking mouth is currently disabled (see concepts/handoff.md);
-    // keep the API so the dock wiring stays valid and re-enabling is a
-    // one-flag change.
-    this.isTalking = !!isTalking;
+    const next = Boolean(isTalking) && !this.reduceMotion;
+    if (this.isTalking === next) return;
+    this.isTalking = next;
+    if (next) {
+      this.startTalkingLoop();
+    }
   }
 
   startTalkingLoop() {
-    // Disabled: mouth animation parked (see concepts/handoff.md).
+    if (this.raf || this.reduceMotion) return;
+    const step = (now) => {
+      if (!this.isTalking && this.mouthOpen <= 0.02) {
+        this.mouthOpen = 0;
+        this.wordPulse = 0;
+        this.raf = null;
+        this.draw();
+        return;
+      }
+
+      if (this.visible && now - this.lastTime >= 36) {
+        this.lastTime = now;
+        const t = now * 0.001;
+        const osc =
+          Math.sin(t * 7.6) * 0.44 +
+          Math.sin(t * 12.1) * 0.28 +
+          Math.sin(t * 3.4) * 0.24 +
+          0.34;
+        const target = this.isTalking
+          ? Math.max(0.06, Math.min(1, osc + this.wordPulse))
+          : 0;
+        this.wordPulse *= 0.82;
+        this.mouthOpen += (target - this.mouthOpen) * (this.isTalking ? 0.36 : 0.45);
+        this.draw();
+      }
+      this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
   }
 
   stopTalkingLoop() {

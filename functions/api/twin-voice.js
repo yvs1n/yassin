@@ -73,7 +73,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const contentLength = Number(request.headers.get('content-length') || 0);
-  if (!contentLength || contentLength > MAX_BODY_BYTES) {
+  if (contentLength > MAX_BODY_BYTES) {
     return json({ error: 'Recording too long — try a shorter question' }, 413);
   }
 
@@ -100,6 +100,9 @@ export async function onRequestPost({ request, env }) {
   }
   if (!audio.byteLength) {
     return json({ error: 'Empty recording' }, 400);
+  }
+  if (audio.byteLength > MAX_BODY_BYTES) {
+    return json({ error: 'Recording too long — try a shorter question' }, 413);
   }
 
   try {

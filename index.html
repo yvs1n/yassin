@@ -249,99 +249,92 @@
     <link rel="preload" as="font" type="font/woff2" href="fonts/fira-code-latin.woff2?v=1" crossorigin fetchpriority="high">
     <link rel="preload" as="image" href="img/yassin-ascii-source.webp?v=27" fetchpriority="high">
     <link rel="alternate" type="text/plain" href="https://yassinr.me/llms.txt" title="LLM-friendly portfolio summary">
-    <!-- Preloader: inline critical styles so it paints before any CSS arrives -->
+    <style>
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 9999;
+            background: #050505;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* Exit: curtain swipe upward — runs as a keyframes animation,
+           NOT a transition, because a global reduced-motion rule
+           (styles/base.css) clamps ALL transition durations to 0.01ms
+           with !important, which made the cover vanish instantly on
+           machines with Windows "Animation effects" off. Keyframes
+           with an explicit !important duration survive that clamp. */
+        #preloader.is-done {
+            animation: pl-lift 0.8s cubic-bezier(0.76, 0, 0.24, 1) forwards !important;
+            pointer-events: none;
+        }
+        @keyframes pl-lift {
+            from { transform: translateY(0); }
+            to { transform: translateY(-100%); visibility: hidden; }
+        }
+        /* The cover is black on a black site, so the swipe itself is
+           invisible without an edge marker: a 2px accent hairline
+           rides the cover's bottom edge and sweeps up the viewport
+           as it exits, making the curtain read. */
+        #preloader::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: #5b9dff;
+        }
+        #preloader .pl-mono {
+            font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            line-height: 0.88;
+            color: #f5f5f7;
+            text-transform: uppercase;
+        }
+        #preloader .pl-stroke {
+            color: transparent;
+            -webkit-text-stroke: 2px #f5f5f7;
+        }
+        #preloader .pl-bar {
+            width: 200px;
+            height: 1px;
+            background: rgb(255 255 255 / 0.14);
+            position: relative;
+            overflow: hidden;
+        }
+        #preloader .pl-fill {
+            position: absolute;
+            inset: 0;
+            background: #5b9dff;
+            transform-origin: left;
+            transform: scaleX(0);
+            transition: transform 0.35s ease;
+        }
+    </style>
+    <link rel="stylesheet" href="styles/base.css?v=51">
+    <link rel="stylesheet" href="styles/hero.css?v=45">
+    <link rel="stylesheet" href="styles/twin-dock.css?v=46">
+    <link rel="stylesheet" href="styles/responsive.css?v=42">
+</head>
+
+<body>
+    <!-- Preloader -->
     <div id="preloader" aria-hidden="true">
-        <style>
-            #preloader {
-                position: fixed;
-                inset: 0;
-                z-index: 9999;
-                background: #050505;
-                display: flex;
-                flex-direction: column;
-                align-items: center;
-                justify-content: center;
-                gap: 18px;
-                opacity: 1;
-                transform: translateY(0);
-            }
-            /* Exit: curtain swipe upward — runs as a keyframes animation,
-               NOT a transition, because a global reduced-motion rule
-               (styles/base.css) clamps ALL transition durations to 0.01ms
-               with !important, which made the cover vanish instantly on
-               machines with Windows "Animation effects" off. Keyframes
-               with an explicit !important duration survive that clamp. */
-            #preloader.is-done {
-                animation: pl-lift 0.8s cubic-bezier(0.76, 0, 0.24, 1) forwards !important;
-                pointer-events: none;
-            }
-            @keyframes pl-lift {
-                from { transform: translateY(0); }
-                to { transform: translateY(-100%); visibility: hidden; }
-            }
-            /* The site-wide reduced-motion kill switch must not eat the
-               curtain: the swipe IS the page handoff (it covers the
-               reveal beneath), so it plays at full speed even for
-               reduced-motion users — same exception the transition
-               curtain during panel switches effectively gets. */
-            @media (prefers-reduced-motion: reduce) {
-                #preloader.is-done {
-                    /* keep the keyframes animation; nothing to override */
-                }
-            }
-            /* The cover is black on a black site, so the swipe itself is
-               invisible without an edge marker: a 2px accent hairline
-               rides the cover's bottom edge and sweeps up the viewport
-               as it exits, making the curtain read. */
-            #preloader::after {
-                content: '';
-                position: absolute;
-                top: 100%;
-                left: 0;
-                right: 0;
-                height: 2px;
-                background: #5b9dff;
-            }
-            #preloader .pl-mono {
-                font-family: "Plus Jakarta Sans", system-ui, sans-serif;
-                font-size: clamp(3rem, 8vw, 6rem);
-                font-weight: 800;
-                letter-spacing: -0.04em;
-                line-height: 0.88;
-                color: #f5f5f7;
-                text-transform: uppercase;
-            }
-            #preloader .pl-bar {
-                width: 200px;
-                height: 1px;
-                background: rgb(255 255 255 / 0.14);
-                position: relative;
-                overflow: hidden;
-            }
-            #preloader .pl-fill {
-                position: absolute;
-                inset: 0;
-                background: #5b9dff;
-                transform-origin: left;
-                transform: scaleX(0);
-                transition: transform 0.35s ease;
-            }
-        </style>
         <div class="pl-mono">Y<span class="pl-stroke">R</span></div>
         <div class="pl-bar"><div class="pl-fill" id="pl-fill"></div></div>
     </div>
     <script>
-        // Helper CSS for the stroked R (outline style, like RAGAB in the
-        // hero). Kept separate so the critical inline block stays tiny.
-        (function () {
-            var s = document.createElement('style');
-            s.textContent = '#preloader .pl-stroke{color:transparent;-webkit-text-stroke:2px #f5f5f7;}';
-            document.head.appendChild(s);
-        })();
         // Progress creeps quickly to ~86% while assets stream, then jumps
         // to 100% and lifts on window load — with a 4s hard cap so the
-        // preloader can never trap the visitor, and it stays out of the
-        // way entirely for reduced-motion users.
+        // preloader can never trap the visitor.
         (function () {
             var fill = document.getElementById('pl-fill');
             var pre = document.getElementById('preloader');
@@ -359,14 +352,11 @@
                 setPct(100);
                 setTimeout(function () {
                     pre.classList.add('is-done');
-                    // Release scroll + notify listeners (hero reveals)
                     document.documentElement.classList.remove('is-preloading');
                     window.dispatchEvent(new CustomEvent('preloader:done'));
                 }, reduce ? 0 : 250);
             }
 
-            // Lock scroll while covered so the visitor can't scroll a
-            // half-painted page underneath
             document.documentElement.classList.add('is-preloading');
 
             var creep = setInterval(function () {
@@ -377,17 +367,10 @@
                 lift();
             } else {
                 window.addEventListener('load', lift, { once: true });
-                setTimeout(lift, 4000); // hard cap
+                setTimeout(lift, 4000);
             }
         })();
     </script>
-    <link rel="stylesheet" href="styles/base.css?v=51">
-    <link rel="stylesheet" href="styles/hero.css?v=45">
-    <link rel="stylesheet" href="styles/twin-dock.css?v=45">
-    <link rel="stylesheet" href="styles/responsive.css?v=42">
-</head>
-
-<body>
     <!-- Transition Curtain -->
     <div class="transition-curtain" aria-hidden="true">
         <svg viewBox="0 0 1000 350" preserveAspectRatio="xMidYMid meet">
@@ -1171,7 +1154,7 @@
     </div>
 
     <script src="components/portfolio-core.js?v=49" defer></script>
-    <script type="module" src="script.js?v=51"></script>
+    <script type="module" src="script.js?v=52"></script>
 </body>
 
 </html>

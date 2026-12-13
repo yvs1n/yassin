@@ -4,7 +4,7 @@
  * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=48';
+import { TwinAgent } from './twin-agent.js?v=49';
 
 
 function escapeHtml(str) {
@@ -31,6 +31,10 @@ export function initTwinDock({ avatar }) {
   let isExpanded = false;
   let voiceReplyPending = false;
   let isListening = false;
+  let isRequestingMic = false;
+  let isTranscribing = false;
+  let cancelVoiceSession = () => {};
+  let finishVoiceSession = () => {};
   let statusNoticeTimer = null;
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
   let lastAskAt = 0;
@@ -69,16 +73,6 @@ export function initTwinDock({ avatar }) {
     statusNoticeTimer = setTimeout(() => pop.classList.remove('is-visible'), 2600);
   }
 
-  function stopListeningIfActive() {
-    // `recognition` lives in the mic-block scope below; when voice is
-    // active we simulate a mic-button press so the active session's
-    // stop path runs (clearing state and the session guard together).
-    if (isListening && micBtn) {
-      micBtn.click();
-      return;
-    }
-  }
-
   function stopSpeechOutput() {
     if (window.speechSynthesis && window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel();
@@ -100,6 +94,7 @@ export function initTwinDock({ avatar }) {
     utter.rate = 1.04;
     utter.pitch = 0.96;
     utter.onstart = () => { if (avatar) avatar.setTalking(true); };
+    utter.onboundary = () => { if (avatar?.pulseTalkingWord) avatar.pulseTalkingWord(); };
     utter.onend = () => { if (avatar) avatar.setTalking(false); };
     utter.onerror = () => { if (avatar) avatar.setTalking(false); };
     window.speechSynthesis.speak(utter);
@@ -204,6 +199,7 @@ export function initTwinDock({ avatar }) {
   });
 
   function clearExchange() {
+    cancelVoiceSession();
     stopSpeechOutput();
     if (twin.isProcessing) twin.skip();
     twin.clearHistory();
@@ -251,9 +247,17 @@ export function initTwinDock({ avatar }) {
 
   inputForm.addEventListener('submit', (e) => {
     e.preventDefault();
-    stopListeningIfActive();
     stopSpeechOutput();
     const query = inputField.value.trim();
+    if (isListening && !query) {
+      finishVoiceSession();
+      return;
+    }
+    if (isListening) cancelVoiceSession();
+    if (isTranscribing) {
+      showSendPop('Still transcribing voice...');
+      return;
+    }
     if (!query || twin.isProcessing) {
       if (!query && !twin.isProcessing) {
         showSendPop('Type a question first');
@@ -465,12 +469,15 @@ export function initTwinDock({ avatar }) {
       mediaRecorder = null;
 
       if (!recorder || elapsed < 400) {
-        // Too-short tap: treat as cancelled, no error noise
         stopRecordingTracks();
         setListeningState(false);
+        if (recorder && elapsed >= 150) {
+          showInputNotice('Tap once to speak, tap again to send');
+        }
         return;
       }
 
+      isTranscribing = true;
       setListeningState(false, true);
       inputField.placeholder = 'Transcribing...';
 
@@ -480,7 +487,7 @@ export function initTwinDock({ avatar }) {
           const blob = new Blob(recordChunks, { type: recorder.mimeType || 'audio/webm' });
           recordChunks = [];
           if (blob.size < 1200) {
-            resolve(null);
+            resolve({ error: 'No audio captured — speak closer or hold a bit longer' });
             return;
           }
           try {
@@ -492,6 +499,7 @@ export function initTwinDock({ avatar }) {
         try { recorder.stop(); } catch { resolve(null); }
       });
 
+      isTranscribing = false;
       if (done && typeof done === 'string') {
         const spoken = done.trim().slice(0, 300);
         if (spoken && !twin.isProcessing) {
@@ -508,7 +516,10 @@ export function initTwinDock({ avatar }) {
     };
 
     const startListening = async () => {
-      if (isListening || twin.isProcessing) return;
+      if (isListening || isRequestingMic || isTranscribing || twin.isProcessing) {
+        if (isTranscribing) showInputNotice('Still transcribing — one moment');
+        return;
+      }
       stopSpeechOutput();
       setExpanded(true);
       inputField.value = '';
@@ -537,11 +548,12 @@ export function initTwinDock({ avatar }) {
     };
 
     const startRecording = async () => {
-      // DESKTOP + native-fallback: record + transcribe via our endpoint
-      if (isListening || twin.isProcessing) return;
+      if (isListening || isRequestingMic || isTranscribing || twin.isProcessing) return;
+      isRequestingMic = true;
       try {
         mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (err) {
+        isRequestingMic = false;
         setListeningState(false, true);
         inputField.placeholder = defaultPlaceholder;
         const name = err?.name || '';
@@ -550,6 +562,12 @@ export function initTwinDock({ avatar }) {
             ? 'Voice is taking a break — try typing instead [no microphone found]'
             : 'Voice is taking a break — try typing instead [mic permission denied]'
         );
+        return;
+      }
+      isRequestingMic = false;
+      // If user closed dock / escaped while permission sheet was open, release immediately
+      if (!isExpanded) {
+        stopRecordingTracks();
         return;
       }
       try {
@@ -581,7 +599,6 @@ export function initTwinDock({ avatar }) {
         return;
       }
       setListeningState(true);
-      // Hard stop at 30s so a forgotten mic can never grow unbounded
       clearSessionGuard();
       sessionGuard = setTimeout(() => {
         if (isListening) finishRecording();
@@ -591,11 +608,30 @@ export function initTwinDock({ avatar }) {
     const stopListening = () => {
       if (!isListening) return;
       if (recognition) {
-        // Native speech session active
         try { recognition.stop(); } catch { setListeningState(false); }
       } else {
         finishRecording();
       }
+    };
+
+    finishVoiceSession = stopListening;
+    cancelVoiceSession = () => {
+      clearSessionGuard();
+      isRequestingMic = false;
+      if (recognition) {
+        const rec = recognition;
+        recognition = null;
+        try { rec.abort(); } catch { /* ignore */ }
+      }
+      if (mediaRecorder) {
+        const rec = mediaRecorder;
+        mediaRecorder = null;
+        rec.onstop = () => { recordChunks = []; };
+        try { if (rec.state !== 'inactive') rec.stop(); } catch { /* ignore */ }
+      }
+      stopRecordingTracks();
+      recordChunks = [];
+      if (isListening) setListeningState(false);
     };
 
     micBtn.addEventListener('click', (e) => {
@@ -639,6 +675,7 @@ export function initTwinDock({ avatar }) {
   toggleBtn?.addEventListener('click', (e) => {
     e.stopPropagation();
     const next = !isExpanded;
+    if (!next) cancelVoiceSession();
     setExpanded(next);
     if (next) inputField.focus({ preventScroll: true });
     else inputField.blur();
@@ -648,11 +685,12 @@ export function initTwinDock({ avatar }) {
   document.addEventListener('click', (e) => {
     if (!isExpanded) return;
     if (!dockWrapper.contains(e.target)) {
+      cancelVoiceSession();
       setExpanded(false);
     }
   });
 
-  // Keyboard shortcuts: "/" focuses & opens chat on hero, "Escape" skips typing or shrinks dock
+  // Keyboard shortcuts: "/" focuses & opens chat on hero, "Escape" skips typing, cancels voice, or shrinks dock
   window.addEventListener('keydown', (e) => {
     const tag = document.activeElement?.tagName;
     const isTypingInField = tag === 'INPUT' || tag === 'TEXTAREA';
@@ -662,7 +700,9 @@ export function initTwinDock({ avatar }) {
       setExpanded(true);
       inputField.focus();
     } else if (e.key === 'Escape') {
-      if (twin.isProcessing) {
+      if (isListening) {
+        cancelVoiceSession();
+      } else if (twin.isProcessing) {
         twin.skip();
       } else if (isExpanded) {
         setExpanded(false);

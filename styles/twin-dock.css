@@ -291,9 +291,6 @@
 .twin-submit-btn.is-busy:hover {
     box-shadow: none;
 }
-    background: #ffffff;
-    box-shadow: 0 0 16px rgb(255 255 255 / 0.28);
-}
 
 .twin-submit-btn:disabled {
     opacity: 0.35;

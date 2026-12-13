@@ -65,10 +65,14 @@ yassin/
 │                               Every fact the bot may state lives here.
 │
 ├── functions/api/
-│   └── twin.js                 Optional Cloudflare Pages Function (POST /api/twin).
-│                               Workers AI pass-through with guardrails. If no AI
-│                               binding exists → returns {enabled:false} and the
-│                               client uses the local engine. See §8.
+│   ├── twin.js                 Cloudflare Pages Function (POST /api/twin).
+│   │                           Workers AI chat pass-through with 5k/day neuron
+│   │                           budget, rate limit, injection & leak filters.
+│   │                           Falls back to {enabled:false} -> local BM25.
+│   └── twin-voice.js           Cloudflare Pages Function (POST /api/twin-voice).
+│                               Workers AI Whisper transcription (@cf/openai/whisper)
+│                               sharing the other 5k/day neuron budget (desktop
+│                               and native-speech fallback).
 │
 ├── img/                        All imagery. favicon.* + apple-touch-icon.png are
 │                               rendered FROM the preloader wordmark (see §6).
@@ -77,7 +81,7 @@ yassin/
 └── vendor/                     gsap.min.js, ScrollTrigger.min.js, Observer.min.js.
 ```
 
-**Load order (index.html):** inline preloader → meta/preloads → 4 CSS files → body markup → deferred vendor GSAP → deferred portfolio-core → module script.js. `script.js` boots the avatar immediately and idle-loads the rest (neural-canvas, twin-dock, case-studies) via `scheduleIdle`.
+**Load order (index.html):** critical head meta/preloads + preloader `<style>` -> 4 CSS files (`base.css`, `hero.css`, `twin-dock.css`, `responsive.css`) -> `<body>` starting with `#preloader` + inline creep/lift `<script>` -> deferred vendor GSAP -> deferred portfolio-core -> module `script.js`. `script.js` boots the avatar immediately and idle-loads the rest (neural-canvas, twin-dock, case-studies) via `scheduleIdle`.
 
 ---
 
@@ -149,52 +153,56 @@ All icons are **rendered from the preloader wordmark itself**: real Plus Jakarta
 - Answers stream word-by-word into bubbles; typing indicator; skip on click/Esc.
 - 100% in-browser. Zero network. Zero cost. This answers everything on its own.
 
-### Remote engine (functions/api/twin.js) — optional upgrade
-Gates, in order:
-1. No `AI` binding on the Pages project → `{enabled:false}` instantly (free).
-2. Env var `TWIN_AI_ENABLED=false` → `{enabled:false}` (dashboard kill switch, no redeploy).
-3. Per-IP rate limit 10 req/60s → 429.
-4. Prompt-injection regex screen → routes to local.
-5. `max_tokens: 280` hard cap per call.
-6. Output leak filter → discards suspicious replies, falls back to local.
-Any failure anywhere → client silently uses local. Users never see an error.
+### Remote engines (`functions/api/twin.js` + `functions/api/twin-voice.js`) — live with guardrails
+Both endpoints share Cloudflare Workers' free **10,000 neurons/day** allocation cleanly (5,000/day estimated budget for chat via `TWIN_CHAT_DAILY_NEURONS`, 5,000/day for Whisper via `TWIN_VOICE_DAILY_NEURONS`). No payment method on the account + free-tier hard cap means overage billing is impossible.
 
-To enable smarter AI: Cloudflare dashboard → Pages project → Settings → add Workers AI binding (name `AI`) + optionally `TWIN_AI_ENABLED=true`. Free plan = 10,000 neurons/day hard stop, no overage billing, and no payment method on the account → a bill is structurally impossible.
+`/api/twin` gates, in order:
+1. No `AI` binding on the Pages project → `{enabled:false, reason:'no-binding'}` (free).
+2. Env var `TWIN_AI_ENABLED=false` → `{enabled:false, reason:'disabled-by-flag'}` (instant dashboard kill switch, no redeploy).
+3. Daily neuron budget (`5,000/day` default) exhausted → `{enabled:false, reason:'daily-budget'}`.
+4. Per-IP rate limit `10 req/60s` → `429`.
+5. Prompt-injection regex screen → routes silently to local BM25 (`reason:'filtered'`).
+6. `@cf/meta/llama-3.1-8b-instruct-fast` (with `@cf/meta/llama-3.3-70b-instruct-fp8-fast` fallback), `max_tokens: 280` cap.
+7. Output leak filter → discards suspicious replies, tries fallback / falls through to local.
+
+Client (`twin-agent.js`) only permanently disables remote calls for the tab on config/budget stops (`no-binding`, `disabled-by-flag`, `daily-budget`), allowing transient `429`/filtered turns to recover seamlessly.
 
 ### Client guards (twin-dock.js)
 - Input `maxlength=300`; >300 → toast.
 - 1.2s cooldown between asks ("One moment — still answering").
 - Rolling 5-per-30s window ("Slow down a little").
-- All guard messages are **toasts that pop out of the send button** (`.twin-send-pop`), not just placeholder text. The submit button stays clickable during processing (`is-busy` class, dimmed) — disabling it would swallow clicks and make toasts unreachable.
+- All guard messages are **toasts that pop out of the send button** (`.twin-send-pop`), while voice failures surface concisely inside `#twin-input`'s placeholder (`showInputNotice`) so one channel doesn't fight the other. The submit button stays clickable during processing (`is-busy` class, dimmed).
 - Empty input → "Type a question first" toast.
-- **Self-healing:** `twin-agent.ask()` wraps the whole pipeline in try/catch; on any throw it emits the fallback bubble, fires `onDone`, and resets `isProcessing` in `finally` — the dock can never freeze permanently.
+- **Self-healing:** `twin-agent.ask()` wraps the whole pipeline in try/catch; on any throw it emits the fallback bubble, fires `onDone`, and resets `isProcessing` in `finally`.
 
 ### Easter eggs (data/twin-knowledge.js)
 Discoverable, not dumped: `off_hours` hub teases categories; `fuel_and_music` (iced Spanish latte, pop while working), `antigravity_love` (Antigravity editor + Wrapped meta story), `off_screen` (football/sports/gym, Rubik's cube), `dream_and_takes` (Google or Apple; "designs reflect personalities, not companies"; building gloriously useless things). Written in first person. Entry `smalltalk` (greetings) must never be removed — it was once accidentally deleted and greetings broke.
 
 ---
 
-## 8. Voice input (mic) — war stories and current design
+## 8. Voice input (mic) — hybrid engine & lessons learned
 
-The mic went through 4 failure layers. Do not regress these:
+Voice uses a **hybrid engine** (`twin-dock.js` + `functions/api/twin-voice.js`):
+- **Mobile (`Android`, `iOS`, `iPadOS`):** creates a fresh `SpeechRecognition` instance per tap (never reused, avoiding mobile Chromium zombification) with a 12s session watchdog, and automatically falls back to `MediaRecorder` + `/api/twin-voice` on recoverable errors (`network`/`unknown`).
+- **Desktop (`Windows`/`macOS`/`Linux`) & native fallback:** captures microphone audio via `MediaRecorder` (up to 30s / 1.5MB server cap, `X-Audio-Seconds` tracking) and sends raw bytes (`application/octet-stream`, chunked-safe — checked against `audio.byteLength` on the server even when `Content-Length` is omitted) to `POST /api/twin-voice` -> `@cf/openai/whisper` using `audio: Array.from(new Uint8Array(audio))`.
+- **State locking & cancellation:** `isRequestingMic` prevents double-tap `getUserMedia` races during permission prompts; `isTranscribing` blocks duplicate concurrent Whisper uploads; collapsing the dock, pressing `Escape`, or clearing chat invokes `cancelVoiceSession()` so tracks are released without firing a surprise late query.
 
-1. **Permissions-Policy killed it globally** (`_headers`: `microphone=()`). Fixed to `microphone=(self)`. ⚠ If mic ever "fails everywhere," check `_headers` FIRST — the browser shows its prompt even when page policy forbids capture, which is deeply misleading.
-2. **Parallel getUserMedia starves Web Speech.** SpeechRecognition runs its own capture; holding a probe stream makes recognition start but hear nothing. Probe now stops its tracks BEFORE `recognition.start()`.
-3. **Reused SpeechRecognition instances zombify on mobile** (start() succeeds, zero events ever fire → stuck "Listening..."). Each session now creates a FRESH instance (createRecognition()), discarded on end/error.
-4. **12s watchdog**: if a session fires no events, force-stop and recover UI. Placeholder ALWAYS resets to default after failure (toast carries the message).
-5. **First-ever getUserMedia can reject while the prompt is still up** (Chrome quirk) → one retry after 900ms before declaring denial.
-6. **http://localhost can never work** (Chrome routes speech via Google servers, secure origins only) → upfront honest toast "Voice needs HTTPS — try it on the live site."
+Critical invariants from earlier war stories (do not regress):
+1. **`_headers` MUST keep `Permissions-Policy: camera=(), microphone=(self), geolocation=()`.** A blanket `microphone=()` silently kills capture even when Chrome shows its prompt.
+2. **Never hold an active `getUserMedia` probe stream alongside `SpeechRecognition`.** Stop any stream before invoking recognition.
+3. **Never reuse `SpeechRecognition` instances across sessions.**
+4. **Always recover placeholders & locks in every exit path.**
 
-Voice reply (TTS) exists: `speakBubbles` uses speechSynthesis when a voice reply was requested via voice.
+Voice reply (TTS) exists: `speakBubbles` uses `speechSynthesis` when triggered via voice, firing `avatar.pulseTalkingWord()` on `utter.onboundary`.
 
 ---
 
 ## 9. ASCII avatar (components/ascii-avatar.js + ascii-processor.js)
 
-- Source: `img/yassin-ascii-source.webp`. `computeAsciiField()` builds a 140-col density field (aspect 0.6 → ~102 rows); `renderBaseFrame()` pre-renders the full glyph buffer to an offscreen canvas; `draw()` blits it + applies a cursor spotlight (`source-atop` radial gradient).
+- Source: `img/yassin-ascii-source.webp` (`420x510` -> `140x102` character grid). `computeAsciiField()` builds the density/normal field; `renderBaseFrame()` pre-renders the full glyph buffer onto `baseCanvas`; `draw()` blits it + applies lower-lip articulation + cursor spotlight (`source-atop` radial gradient).
 - Fade-in: `.hero-avatar-stage.is-ready` → canvas opacity 1.
-- **Talking mouth: DISABLED** (the code block remains commented inside `draw()`, and `setTalking` keeps the API but no-ops the visuals). History: random shimmer read as a twitch; a 4-shape cycle (8 shapes/s) was implemented and measured to the lips (rows 29–35 of 102, ~31% of source height) but still read as a subtle twitch on the dense glyph texture. Parked. To re-enable: uncomment the block in draw() and restore the loop in setTalking/startTalkingLoop.
-- DPR note: the base buffer is rendered at device pixels; any redraw of a region from it must scale source coords by `dpr` (clamped ≤1.5).
+- **Talking mouth (lower-lip deformation):** Rather than stamping foreign characters (`~ o ~`) that read as white shimmer, `draw()` anchors the upper lip (`~30.4%` height) and shifts tapered vertical slices of the visitor's actual pre-rendered lower-lip & chin glyphs (`30.4%–37.8%` height, `43%–57%` width) downward over a `#050505` oral cavity scaled in exact device pixels (`canvas.width / cols`, `canvas.height / rows`), keeping the bottom of the chin pinned cleanly to the jawline. Driven by a damped syllable oscillator + `pulseTalkingWord()`, and automatically disabled under `prefers-reduced-motion`.
+- DPR note: `baseCanvas` and `canvas` share identical device-pixel dimensions, so direct slice blitting uses `canvas.width / cols` and `canvas.height / rows` without mixed CSS/DPR coordinates.
 
 ---
 
@@ -234,10 +242,9 @@ Voice reply (TTS) exists: `speakBubbles` uses speechSynthesis when a voice reply
 
 ## 13. Known-open items
 
-- Talking mouth animation: parked (§9) — needs an approach that reads as lips, not twitch (candidate: brighter glyph substitution instead of sparse specks, or a tiny vertical bounce of the mouth band).
-- Local `http://localhost` voice input can never work (browser constraint); testing voice requires the deployed https site.
-- `TWIN_SYSTEM_PROMPT` in twin-knowledge.js is unused while remote AI is off; harmless.
-- If remote AI gets enabled later: verify the 429 → local-fallback path on a real deploy.
+- Talking mouth animation: lower-lip deformation engine is live; tune drop depth (`1.85` rows) or lip width if portrait crops change.
+- Native mobile `SpeechRecognition` still requires HTTPS (`http://localhost` triggers browser fallback -> Whisper recorder path).
+- Keep verifying Workers AI `429` -> local BM25 recovery after heavy bursts.
 
 ---
 
@@ -247,4 +254,4 @@ Playwright Python suite used throughout development (expects a local server on t
 
 ---
 
-*Last updated: the "mic finally fixed + mouth parked" push.*
+*Last updated: full audit, dictation race/cancellation fixes, preloader DOM & CSS hygiene, and articulated talking mouth.*

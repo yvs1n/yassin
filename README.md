@@ -12,7 +12,7 @@
 - **Zero-Build ES Modules & Self-Hosted Motion:** Native HTML5, modular CSS (`base.css`, `hero.css`, `twin-dock.css`, `responsive.css`), self-hosted GSAP (`vendor/`), and ES6+ modules with zero external runtime CDNs.
 - **GPU WebGL 3D Neural Scene (`components/neural-canvas.js`):** Zero-dependency WebGL renderer with perspective + `lookAt` MVP matrix, 3-axis orbital rotation, exponential depth fog, pointer parallax, and orientation-aware motion sensor calibration (`enableGyro`).
 - **60 FPS ASCII Hologram (`components/ascii-avatar.js`):** Real-time Canvas 2D ASCII renderer (`ascii-processor.js`) with `source-atop` spotlight hover, rim-light shading, `IntersectionObserver` pause, and speech-synced shimmer during AI replies.
-- **Hybrid BM25 + Workers AI Assistant (`components/twin-agent.js`, `functions/api/twin.js`):** Slim expandable monochrome dock backed by client-side BM25 ranking with synonym expansion, phonetic/fuzzy matching, coreference resolution, multi-topic comparison across 14 structured documents (`data/twin-knowledge.js`), Web Speech API voice input, and `/api/twin` Cloudflare Workers AI escalation (`llama-3.1-8b-instruct-fast`).
+- **Hybrid BM25 + Workers AI Assistant (`components/twin-agent.js`, `functions/api/twin.js`, `functions/api/twin-voice.js`):** Slim expandable monochrome dock backed by client-side BM25 ranking with synonym expansion, phonetic/fuzzy matching, coreference resolution, multi-topic comparison across 19 structured documents (`data/twin-knowledge.js`), hybrid Web Speech API + Whisper (`@cf/openai/whisper`) voice input, and `/api/twin` Cloudflare Workers AI escalation (`llama-3.1-8b-instruct-fast`).
 - **Synchronized Curtain Navigation (`components/portfolio-core.js`):** 4-panel GSAP `Observer` system with SVG stroke-draw transition curtains (`Plus Jakarta Sans` typography shared between side rail and curtains), clean URL routing without `#` hash clutter, per-panel scroll memory, swipe support, and keyboard navigation.
 - **Interactive Case Studies (`components/case-studies.js`):** Full modal breakdowns for the main projects (**NaviCampus**, **Blackboarder**) and smaller builds (**AgyDock**, **RustMySpotify**, **Antigravity Wrapped**, **AgyPet**, **Masrufi**, **QRTendance**, **Homeworker**).
 - **Perceptual Design System:** Pure obsidian canvas (`#050505`) paired with Ice Cobalt (`oklch(0.72 0.13 240)`), concentric radii, alpha hairlines, direction-aware project/timeline wipes, and safe-area responsive mobile layouts.
@@ -34,7 +34,9 @@
 │   └── twin-knowledge.js        # Structured CV & Project Corpus (14 Docs)
 ├── functions/
 │   └── api/
-│       └── twin.js              # Cloudflare Pages Function (Workers AI /api/twin)
+│       ├── twin.js              # Cloudflare Pages Function (Workers AI /api/twin)
+│       └── twin-voice.js        # Cloudflare Pages Function (Whisper /api/twin-voice)
+├── fonts/                       # Self-hosted Latin WOFF2 Fonts & OFL Licenses
 ├── components/
 │   ├── portfolio-core.js        # Panel Curtains, Scroll Memory, Cursor & Contact Modal
 │   ├── neural-canvas.js         # GPU WebGL 3D Neural Network & Motion Sensor Sync
