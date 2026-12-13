@@ -722,6 +722,10 @@ export class TwinAgent {
     const wordStepDelay = isVoice ? 8 : 20;
     const wordBatch = isVoice ? 3 : 2;
     const interBubbleCap = isVoice ? 80 : 320;
+    const talkStartAt = Date.now();
+    let totalWordsStreamed = 0;
+    let lastSpeechCueAt = 0;
+    let stoppedSilentMouth = false;
 
     for (let i = 0; i < response.bubbles.length; i++) {
       const fullHtml = response.bubbles[i];
@@ -747,9 +751,16 @@ export class TwinAgent {
           if (!chunks[c].startsWith('<')) {
             recentSpeech += chunks[c];
             wordCount++;
+            totalWordsStreamed++;
             if (wordCount % wordBatch === 0 || c === chunks.length - 1) {
               targetEl.innerHTML = built;
-              if (recentSpeech.trim()) {
+              const now = Date.now();
+              if (!isVoice && !stoppedSilentMouth && (totalWordsStreamed > 12 || now - talkStartAt > 2200)) {
+                stoppedSilentMouth = true;
+                this.callbacks.onTalking?.(false);
+              }
+              if (!stoppedSilentMouth && recentSpeech.trim() && now - lastSpeechCueAt >= 240) {
+                lastSpeechCueAt = now;
                 this.callbacks.onSpeechChunk?.(recentSpeech);
                 recentSpeech = '';
               }

@@ -379,17 +379,31 @@ export class AsciiAvatar {
     if (!isThinking && !isAnnoyed) return;
 
     const { cols, rows } = this.crop;
+    const cw = (this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect);
     let glyph = '?';
     if (!isThinking && isAnnoyed) {
       glyph = this.pokeCount >= 19 ? '!!!' : this.pokeCount >= 11 ? '!!' : '!';
     }
-    const x = cols * 0.665 * ((this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect));
-    const pulse = 0.78 + 0.22 * Math.sin(now * 0.008);
-    const bob = isThinking ? Math.sin(now * 0.005) * 1.6 : (Math.random() - 0.5) * 1.4;
-    const y = rows * 0.105 * this.fs + bob;
+
+    const cssW = cols * cw;
+    const fontSize = Math.max(24, Math.min(44, Math.round(cssW * 0.056)));
+    const pulse = 0.85 + 0.15 * Math.sin(now * 0.006);
+    const bob = isThinking ? Math.sin(now * 0.004) * 2.2 : (Math.random() - 0.5) * 1.8;
 
     this.ctx.save();
-    this.ctx.font = `700 ${Math.max(13, this.fs * 2.4)}px ${this.font}`;
+    this.ctx.font = `800 ${fontSize}px "Plus Jakarta Sans", ${this.font}`;
+    const textW = this.ctx.measureText(glyph).width || fontSize;
+    const x = Math.min(cssW - textW - 10, cols * 0.675 * cw);
+    const y = Math.max(fontSize * 0.95, rows * 0.12 * this.fs) + bob;
+
+    this.ctx.textBaseline = 'middle';
+    this.ctx.lineJoin = 'round';
+    this.ctx.lineWidth = 5;
+    this.ctx.strokeStyle = 'rgba(5, 5, 8, 0.92)';
+    this.ctx.strokeText(glyph, x, y);
+
+    this.ctx.shadowColor = 'rgba(91, 157, 255, 0.85)';
+    this.ctx.shadowBlur = 14;
     this.ctx.fillStyle = `rgba(91, 157, 255, ${pulse.toFixed(2)})`;
     this.ctx.fillText(glyph, x, y);
     this.ctx.restore();
@@ -737,9 +751,9 @@ export class AsciiAvatar {
 
     this.targetMouthOpen = targetMouth;
     this.targetMouthWidth = targetWidth;
-    this.visemeHoldUntil = now + 185;
-    this.wordPulse = 0.28;
-    this.exprDecayAt = now + 460;
+    this.visemeHoldUntil = now + 260;
+    this.wordPulse = 0.20;
+    this.exprDecayAt = now + 520;
 
     // Whole-face expression driven by reply punctuation & emphasis
     if (hasQuestion) {
@@ -838,19 +852,19 @@ export class AsciiAvatar {
         }
 
         const t = now * 0.001;
-        const syllable = Math.abs(Math.sin(t * 7.8));
-        const cadence = 0.50 + 0.50 * Math.sin(t * 3.7);
-        const envelope = Math.pow(syllable, 0.85) * (0.45 + 0.55 * cadence);
+        const syllable = 0.22 + 0.78 * Math.pow(Math.abs(Math.sin(t * 4.3)), 1.15);
+        const cadence = 0.45 + 0.55 * Math.sin(t * 2.4);
+        const envelope = syllable * (0.45 + 0.55 * cadence);
 
         let mouthGoal = 0;
         let widthGoal = 1.0;
         if (this.isTalking) {
           if (now < this.visemeHoldUntil) {
-            mouthGoal = Math.min(1, this.targetMouthOpen * (0.65 + 0.35 * syllable) + this.wordPulse * 0.4);
+            mouthGoal = Math.min(1, this.targetMouthOpen * (0.55 + 0.45 * syllable) + this.wordPulse * 0.25);
             widthGoal = this.targetMouthWidth;
           } else {
-            mouthGoal = Math.min(1, 0.15 + envelope * 0.80 + this.wordPulse);
-            widthGoal = 0.92 + 0.14 * Math.sin(t * 5.2);
+            mouthGoal = Math.min(1, 0.12 + envelope * 0.76 + this.wordPulse * 0.5);
+            widthGoal = 0.94 + 0.12 * Math.sin(t * 3.1);
           }
         }
 
@@ -870,10 +884,10 @@ export class AsciiAvatar {
           poseTilt = Math.sin(t * 1.9) * 0.018;
         }
 
-        this.wordPulse *= 0.80;
-        this.nodImpulse *= 0.72;
-        this.mouthOpen += (mouthGoal - this.mouthOpen) * (this.isTalking ? 0.58 : 0.42);
-        this.mouthWidth += (widthGoal - this.mouthWidth) * 0.45;
+        this.wordPulse *= 0.82;
+        this.nodImpulse *= 0.76;
+        this.mouthOpen += (mouthGoal - this.mouthOpen) * (this.isTalking ? 0.28 : 0.22);
+        this.mouthWidth += (widthGoal - this.mouthWidth) * 0.26;
         this.headTilt += (poseTilt - this.headTilt) * 0.24;
         this.headX += (poseX - this.headX) * 0.26;
         this.headY += (poseY - this.headY) * 0.28;

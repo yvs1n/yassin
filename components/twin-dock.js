@@ -4,7 +4,7 @@
  * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=53';
+import { TwinAgent } from './twin-agent.js?v=54';
 
 
 function escapeHtml(str) {
@@ -99,13 +99,20 @@ export function initTwinDock({ avatar }) {
     voiceReplyPending = false;
     stopSpeechOutput();
     const tmp = document.createElement('div');
-    tmp.innerHTML = htmlList.slice(0, 2).join(' ');
-    const text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
+    tmp.innerHTML = htmlList[0];
+    let text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
     if (!text) return;
+    // Speak a natural, concise opening summary instead of reading walls of text
+    const sentences = text.match(/[^.!?]+[.!?]+/g);
+    if (sentences && sentences.length > 2) {
+      text = sentences.slice(0, 2).join(' ').trim();
+    } else if (text.length > 200) {
+      text = text.slice(0, 200).replace(/\s+\S*$/, '') + '.';
+    }
     const utter = new SpeechSynthesisUtterance(text);
     const voice = pickPreferredVoice();
     if (voice) utter.voice = voice;
-    utter.rate = 1.08;
+    utter.rate = 1.0;
     utter.pitch = 0.98;
     utter.onstart = () => {
       isTtsSpeaking = true;

@@ -1849,11 +1849,14 @@ body.is-neural-ready.panel-reading #neural-canvas {
         /* Override the desktop hidden state */
         opacity: 1 !important;
         pointer-events: all !important;
+        display: flex;
+        justify-content: center;
+        box-sizing: border-box;
         background: rgba(5,5,5,0.88);
         backdrop-filter: blur(10px);
         -webkit-backdrop-filter: blur(10px);
         border-bottom: 1px solid var(--border);
-        padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 0 0.85rem 0;
+        padding: calc(0.85rem + env(safe-area-inset-top, 0px)) 0.75rem 0.85rem 0.75rem;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
     }
@@ -1865,19 +1868,25 @@ body.is-neural-ready.panel-reading #neural-canvas {
         border-radius: 3px;
     }
     #sticky-nav ul {
+        display: flex;
         flex-direction: row;
-        justify-content: space-between;
-        padding: 0 1.25rem;
-        width: 100%;
-        min-width: max-content;
-        max-width: 560px;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        width: auto;
+        min-width: 0;
+        max-width: 100%;
         margin: 0 auto;
-        gap: 1.25rem;
+        gap: clamp(0.95rem, 4.6vw, 2.2rem);
     }
     #sticky-nav .nav-link {
         writing-mode: horizontal-tb;
         transform: none;
-        font-size: 0.75rem;
+        display: inline-block;
+        font-size: 0.74rem;
+        letter-spacing: 0.14em;
+        text-indent: 0.14em;
+        white-space: nowrap;
     }
     #sticky-nav .nav-link.active::after {
         right: auto;
@@ -1990,15 +1999,16 @@ body.is-neural-ready.panel-reading #neural-canvas {
     .magnetic-link { margin: 0; margin-right: 1.5rem; }
 }
 
-/* Very narrow phones: tighten the top nav so all four sections fit */
+/* Very narrow phones: tighten the top nav cleanly centered */
 @media (max-width: 380px) {
     #sticky-nav ul {
-        padding: 0 0.9rem;
-        gap: 1rem;
+        padding: 0;
+        gap: 0.85rem;
     }
     #sticky-nav .nav-link {
-        font-size: 0.68rem;
-        letter-spacing: 0.12em;
+        font-size: 0.67rem;
+        letter-spacing: 0.11em;
+        text-indent: 0.11em;
     }
 }
 
