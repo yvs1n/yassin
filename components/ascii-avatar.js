@@ -4,7 +4,7 @@
  * highlight, articulated head pose, eye blinks, and reply-driven visemes.
  */
 
-import { RAMPS, TONE_LEVELS, buildPalette, computeAsciiField } from './ascii-processor.js';
+import { RAMPS, TONE_LEVELS, buildPalette, computeAsciiField } from './ascii-processor.js?v=2';
 
 const DEFAULT_COLORS = {
   shadow: '#363945',
@@ -57,10 +57,17 @@ export class AsciiAvatar {
     this.targetBrowLift = 0;
     this.eyeShiftX = 0;
     this.targetEyeShiftX = 0;
+    this.eyeShiftY = 0;
+    this.targetEyeShiftY = 0;
     this.squint = 0;
     this.targetSquint = 0;
     this.swayDir = 1;
     this.exprDecayAt = 0;
+    this.wanderTimer = null;
+    this.isCoarsePointer =
+      typeof window !== 'undefined' &&
+      window.matchMedia &&
+      window.matchMedia('(pointer: coarse)').matches;
 
     // Escalating poke easter-egg state
     this.pokeCount = 0;
@@ -79,6 +86,7 @@ export class AsciiAvatar {
       window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.pointer = null;
+    this.gaze = null;
     this.raf = null;
     this.lastTime = 0;
 
@@ -90,6 +98,7 @@ export class AsciiAvatar {
     this.initEvents();
     this.load();
     this.scheduleNextBlink();
+    if (this.isCoarsePointer) this.scheduleMobileWander();
   }
 
   load() {
@@ -299,9 +308,9 @@ export class AsciiAvatar {
       }
     }
 
-    // Eye blink, squint, and horizontal cursor/glance tracking (rows ~19.5..21.8)
+    // Eye blink, squint, and horizontal/vertical gaze tracking (rows ~19.5..21.8)
     const eyeClose = Math.min(1, Math.max(this.blink, this.squint * 0.58));
-    if (eyeClose > 0.05 || Math.abs(this.eyeShiftX) > 0.12) {
+    if (eyeClose > 0.05 || Math.abs(this.eyeShiftX) > 0.10 || Math.abs(this.eyeShiftY) > 0.08) {
       const eyeWindows = [
         [Math.floor(cols * 0.386), Math.ceil(cols * 0.450)],
         [Math.floor(cols * 0.520), Math.ceil(cols * 0.586)]
@@ -314,20 +323,33 @@ export class AsciiAvatar {
         this.ctx.clearRect(ex0 * cw, ey0 * this.fs, (ex1 - ex0 + 1) * cw, (ey1 - ey0 + 1) * this.fs);
         for (let y = ey0; y <= ey1; y++) {
           const isLidLine = y === Math.round((ey0 + ey1) * 0.55);
+          const srcY = Math.max(ey0, Math.min(ey1, y - this.eyeShiftY));
+          const y0 = Math.floor(srcY);
+          const y1 = Math.min(ey1, Math.ceil(srcY));
+          const fy = srcY - y0;
           const bufs = [];
           for (let x = ex0; x <= ex1; x++) {
             const srcX = Math.max(ex0, Math.min(ex1, x - this.eyeShiftX));
             const x0 = Math.floor(srcX);
             const x1 = Math.min(ex1, Math.ceil(srcX));
             const fx = srcX - x0;
-            const p0 = y * cols + x0;
-            const p1 = y * cols + x1;
-            if (!isSubject[p0] && !isSubject[p1]) continue;
 
-            const baseTone = tone[p0] * (1 - fx) + tone[p1] * fx;
+            const p00 = y0 * cols + x0;
+            const p10 = y0 * cols + x1;
+            const p01 = y1 * cols + x0;
+            const p11 = y1 * cols + x1;
+            if (!isSubject[p00] && !isSubject[p10] && !isSubject[p01] && !isSubject[p11]) continue;
+
+            const topTone = tone[p00] * (1 - fx) + tone[p10] * fx;
+            const botTone = tone[p01] * (1 - fx) + tone[p11] * fx;
+            const baseTone = topTone * (1 - fy) + botTone * fy;
+
             const tClosed = isLidLine ? lidTone * 0.65 : lidTone;
             const sampleTone = baseTone * (1 - eyeClose) + tClosed * eyeClose;
-            const rim = rimFacing[p0] * (1 - fx) + rimFacing[p1] * fx;
+            const topRim = rimFacing[p00] * (1 - fx) + rimFacing[p10] * fx;
+            const botRim = rimFacing[p01] * (1 - fx) + rimFacing[p11] * fx;
+            const rim = topRim * (1 - fy) + botRim * fy;
+
             let idx = Math.round(Math.pow(sampleTone, this.gamma) * top);
             idx = Math.max(1, Math.min(top, idx));
             const r = rim > 0.6 ? 2 : rim > 0.25 ? 1 : 0;
@@ -349,7 +371,7 @@ export class AsciiAvatar {
   draw() {
     if (!this.ready || !this.crop || !this.baseCanvas) return;
     const { cols, rows } = this.crop;
-    const hasHeadMotion =
+    const hasBodyMotion =
       Math.abs(this.headTilt) > 0.001 ||
       Math.abs(this.headX) > 0.04 ||
       Math.abs(this.headY) > 0.04;
@@ -357,7 +379,8 @@ export class AsciiAvatar {
       this.mouthOpen > 0.03 ||
       this.blink > 0.05 ||
       this.squint > 0.05 ||
-      Math.abs(this.eyeShiftX) > 0.12 ||
+      Math.abs(this.eyeShiftX) > 0.10 ||
+      Math.abs(this.eyeShiftY) > 0.08 ||
       Math.abs(this.browLift) > 0.06;
 
     this.ctx.save();
@@ -367,31 +390,16 @@ export class AsciiAvatar {
     const dpr = this.dpr || 1;
     const cwPx = this.canvas.width;
     const chPx = this.canvas.height;
-    const collarPx = Math.round(rows * 0.422 * this.fs * dpr);
+    // Lower chest/torso pivot articulates the entire silhouette smoothly without any cutout seam
     const pivotX = cwPx * 0.486;
+    const pivotY = chPx * 0.88;
 
-    if (hasHeadMotion) {
-      // Keep shoulders and collar firmly grounded while articulating the head above neck line
-      const overlap = Math.round(4 * dpr);
-      const torsoTop = Math.max(0, collarPx - overlap);
-      this.ctx.drawImage(
-        this.baseCanvas,
-        0, torsoTop, cwPx, chPx - torsoTop,
-        0, torsoTop, cwPx, chPx - torsoTop
-      );
-
+    if (hasBodyMotion) {
       this.ctx.save();
-      this.ctx.beginPath();
-      this.ctx.rect(0, 0, cwPx, Math.min(chPx, collarPx + Math.round(2 * dpr)));
-      this.ctx.clip();
-      this.ctx.translate(pivotX + this.headX * dpr, collarPx + this.headY * dpr);
+      this.ctx.translate(pivotX + this.headX * dpr, pivotY + this.headY * dpr);
       this.ctx.rotate(this.headTilt);
-      this.ctx.translate(-pivotX, -collarPx);
-      this.ctx.drawImage(
-        this.baseCanvas,
-        0, 0, cwPx, Math.min(chPx, collarPx + overlap),
-        0, 0, cwPx, Math.min(chPx, collarPx + overlap)
-      );
+      this.ctx.translate(-pivotX, -pivotY);
+      this.ctx.drawImage(this.baseCanvas, 0, 0);
     } else {
       this.ctx.drawImage(this.baseCanvas, 0, 0);
     }
@@ -402,16 +410,16 @@ export class AsciiAvatar {
       const rimFloor = Math.max(1, Math.ceil(top * 0.22));
 
       this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (hasHeadMotion) {
-        this.ctx.translate(pivotX / dpr + this.headX, collarPx / dpr + this.headY);
+      if (hasBodyMotion) {
+        this.ctx.translate(pivotX / dpr + this.headX, pivotY / dpr + this.headY);
         this.ctx.rotate(this.headTilt);
-        this.ctx.translate(-pivotX / dpr, -collarPx / dpr);
+        this.ctx.translate(-pivotX / dpr, -pivotY / dpr);
       }
       this.ctx.font = `600 ${this.fs}px ${this.font}`;
       this.ctx.textBaseline = 'top';
       this.ctx.textRendering = 'optimizeSpeed';
 
-      if (this.blink > 0.05 || this.squint > 0.05 || Math.abs(this.eyeShiftX) > 0.12 || Math.abs(this.browLift) > 0.06) {
+      if (this.blink > 0.05 || this.squint > 0.05 || Math.abs(this.eyeShiftX) > 0.10 || Math.abs(this.eyeShiftY) > 0.08 || Math.abs(this.browLift) > 0.06) {
         this.drawFaceBands(ramp, top, rimFloor);
       }
       if (this.mouthOpen > 0.03) {
@@ -429,7 +437,7 @@ export class AsciiAvatar {
       this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
-    if (hasHeadMotion) {
+    if (hasBodyMotion) {
       this.ctx.restore();
     }
 
@@ -452,6 +460,39 @@ export class AsciiAvatar {
     this.ctx.restore();
   }
 
+  scheduleMobileWander() {
+    clearTimeout(this.wanderTimer);
+    if (this.reduceMotion || !this.isCoarsePointer) return;
+    const delay = 2200 + Math.random() * 2000;
+    this.wanderTimer = setTimeout(() => {
+      const now = performance.now();
+      const hidden = typeof document !== 'undefined' && document.hidden;
+      if (
+        this.ready &&
+        this.visible &&
+        !hidden &&
+        !this.reduceMotion &&
+        !this.gaze &&
+        !this.isTalking &&
+        !this.isThinking &&
+        !this.isListening &&
+        now > this.pokeUntil
+      ) {
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const lookDown = Math.random() < 0.35;
+        this.targetHeadX = dir * (1.2 + Math.random() * 1.4);
+        this.targetHeadY = lookDown ? 1.5 : (Math.random() - 0.5) * 1.6;
+        this.targetHeadTilt = dir * (0.015 + Math.random() * 0.014);
+        this.targetEyeShiftX = dir * (0.65 + Math.random() * 0.3);
+        this.targetEyeShiftY = lookDown ? 0.38 : (Math.random() - 0.5) * 0.35;
+        this.targetBrowLift = lookDown ? -0.15 : 0.22;
+        this.exprDecayAt = now + 1850;
+        this.startTalkingLoop();
+      }
+      this.scheduleMobileWander();
+    }, delay);
+  }
+
   scheduleNextBlink() {
     clearTimeout(this.blinkTimer);
     if (this.reduceMotion) return;
@@ -463,13 +504,15 @@ export class AsciiAvatar {
           !this.isTalking &&
           !this.isThinking &&
           !this.isListening &&
-          !this.pointer &&
+          !this.gaze &&
+          !this.isCoarsePointer &&
           now > this.pokeUntil;
         if (isIdle && Math.random() < 0.28) {
           const dir = Math.random() < 0.5 ? -1 : 1;
           this.targetEyeShiftX = dir * 0.85;
+          this.targetEyeShiftY = (Math.random() - 0.5) * 0.25;
           this.targetHeadTilt = dir * 0.016;
-          this.targetHeadX = dir * 0.9;
+          this.targetHeadX = dir * 1.1;
           this.exprDecayAt = now + 720;
           this.startTalkingLoop();
         } else {
@@ -689,18 +732,18 @@ export class AsciiAvatar {
     this.lastTime = performance.now() - 24;
     const step = (now) => {
       if (!this.isTalking && !this.isThinking && !this.isListening && now > this.exprDecayAt && now > this.pokeUntil) {
-        if (this.pointer) {
-          const px = Math.max(-1, Math.min(1, ((this.pointer.x / Math.max(1, this.canvas.width)) - 0.486) / 0.25));
-          const py = Math.max(-1, Math.min(1, ((this.pointer.y / Math.max(1, this.canvas.height)) - 0.25) / 0.25));
-          this.targetHeadX = px * 1.6;
-          this.targetHeadY = py * 1.0;
-          this.targetHeadTilt = px * 0.020;
-          this.targetEyeShiftX = px * 0.85;
+        if (this.gaze) {
+          this.targetHeadX = this.gaze.nx * 2.1;
+          this.targetHeadY = this.gaze.ny * 1.4;
+          this.targetHeadTilt = this.gaze.nx * 0.022;
+          this.targetEyeShiftX = this.gaze.nx * 0.95;
+          this.targetEyeShiftY = this.gaze.ny * 0.42;
         } else {
           this.targetHeadTilt = 0;
           this.targetHeadX = 0;
           this.targetHeadY = 0;
           this.targetEyeShiftX = 0;
+          this.targetEyeShiftY = 0;
         }
         this.targetBrowLift = 0;
         this.targetSquint = 0;
@@ -763,6 +806,7 @@ export class AsciiAvatar {
         this.headY += (poseY - this.headY) * 0.28;
         this.browLift += (this.targetBrowLift - this.browLift) * 0.24;
         this.eyeShiftX += (this.targetEyeShiftX - this.eyeShiftX) * 0.26;
+        this.eyeShiftY += (this.targetEyeShiftY - this.eyeShiftY) * 0.26;
         this.squint += (this.targetSquint - this.squint) * 0.24;
 
         const settled =
@@ -775,6 +819,7 @@ export class AsciiAvatar {
           this.mouthOpen <= 0.02 &&
           Math.abs(this.targetSquint - this.squint) <= 0.02 &&
           Math.abs(this.targetEyeShiftX - this.eyeShiftX) <= 0.03 &&
+          Math.abs(this.targetEyeShiftY - this.eyeShiftY) <= 0.03 &&
           Math.abs(poseTilt - this.headTilt) <= 0.0012 &&
           Math.abs(poseX - this.headX) <= 0.04 &&
           Math.abs(poseY - this.headY) <= 0.04 &&
@@ -789,6 +834,7 @@ export class AsciiAvatar {
           this.headY = poseY;
           this.browLift = this.targetBrowLift;
           this.eyeShiftX = this.targetEyeShiftX;
+          this.eyeShiftY = this.targetEyeShiftY;
           this.squint = this.targetSquint;
           this.blink = 0;
           this.raf = null;
@@ -805,6 +851,7 @@ export class AsciiAvatar {
 
   destroy() {
     clearTimeout(this.blinkTimer);
+    clearTimeout(this.wanderTimer);
     this.stopTalkingLoop();
   }
 
@@ -826,10 +873,42 @@ export class AsciiAvatar {
   initEvents() {
     this.drawPending = false;
 
-    this.canvas.addEventListener('pointermove', (e) => {
-      const scaleX = this.canvas.width / this.canvas.clientWidth;
-      const scaleY = this.canvas.height / this.canvas.clientHeight;
-      this.pointer = { x: e.offsetX * scaleX, y: e.offsetY * scaleY };
+    const heroScope = document.getElementById('home') || document;
+    const dock = document.getElementById('twin-dock');
+
+    heroScope.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'touch' || !this.visible) return;
+
+      const rect = this.canvas.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+
+      // Track eyes + body gently anywhere in the hero section
+      const eyeAnchorX = rect.left + rect.width * 0.486;
+      const eyeAnchorY = rect.top + rect.height * 0.21;
+      const nx = Math.max(-1, Math.min(1, (e.clientX - eyeAnchorX) / Math.max(220, window.innerWidth * 0.42)));
+      const ny = Math.max(-1, Math.min(1, (e.clientY - eyeAnchorY) / Math.max(180, window.innerHeight * 0.45)));
+      this.gaze = { nx, ny };
+
+      // Spotlight only when cursor is over the canvas itself (and not inside twin-dock)
+      const overDock = dock ? dock.contains(e.target) : false;
+      const overCanvas =
+        !overDock &&
+        e.clientX >= rect.left &&
+        e.clientX <= rect.right &&
+        e.clientY >= rect.top &&
+        e.clientY <= rect.bottom;
+
+      if (overCanvas) {
+        const scaleX = this.canvas.width / rect.width;
+        const scaleY = this.canvas.height / rect.height;
+        this.pointer = {
+          x: (e.clientX - rect.left) * scaleX,
+          y: (e.clientY - rect.top) * scaleY
+        };
+      } else {
+        this.pointer = null;
+      }
+
       if (!this.reduceMotion && !this.isTalking && !this.isThinking && !this.isListening && performance.now() > this.pokeUntil) {
         this.startTalkingLoop();
       } else {
@@ -842,18 +921,27 @@ export class AsciiAvatar {
     });
 
     const clearPointer = () => {
-      if (this.pointer !== null) {
+      const hadPointer = this.pointer !== null;
+      const hadGaze = this.gaze !== null;
+      if (hadPointer || hadGaze) {
         this.pointer = null;
+        this.gaze = null;
         this.targetEyeShiftX = 0;
-        if (this.raf) this.startTalkingLoop();
+        this.targetEyeShiftY = 0;
+        if (this.raf || !this.reduceMotion) this.startTalkingLoop();
         else this.scheduleDraw();
       }
     };
 
-    this.canvas.addEventListener('pointerleave', clearPointer, { passive: true });
-
-    const dock = document.getElementById('twin-dock');
-    if (dock) dock.addEventListener('pointerenter', clearPointer, { passive: true });
+    heroScope.addEventListener('pointerleave', clearPointer, { passive: true });
+    if (dock) {
+      dock.addEventListener('pointerenter', () => {
+        if (this.pointer !== null) {
+          this.pointer = null;
+          this.scheduleDraw();
+        }
+      }, { passive: true });
+    }
 
     if (this.box) {
       let resizeTimer = null;

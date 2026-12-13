@@ -4,7 +4,7 @@
  * canvas and interactive dock on idle so the first frame is never blocked.
  */
 
-import { AsciiAvatar } from './components/ascii-avatar.js?v=38';
+import { AsciiAvatar } from './components/ascii-avatar.js?v=39';
 import { initHeroLayout, updateMobileHeroLayout } from './components/hero-layout.js?v=1';
 
 function loadSecondaryUI(avatar) {
@@ -46,13 +46,14 @@ function boot() {
   let avatar = null;
 
   if (canvas) {
+    const isDesktop = window.innerWidth >= 768;
     avatar = new AsciiAvatar(canvas, {
       src: 'img/yassin-ascii-source.webp?v=27',
-      cols: 140,
-      ramp: 'classic',
+      cols: isDesktop ? 168 : 148,
+      ramp: 'detailed',
       fps: 60,
-      gamma: 1.0,
-      rim: 1.15,
+      gamma: 0.94,
+      rim: 1.25,
       onReady: () => {
         if (stage) stage.classList.add('is-ready');
         updateMobileHeroLayout();

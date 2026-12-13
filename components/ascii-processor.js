@@ -6,6 +6,7 @@
 
 export const RAMPS = {
   classic: ' .:-=+*#%@',
+  detailed: " .'`^,:;!i~+=-*?%#$@",
   fine: " .'`^,:;Il!i~+_-?]}1)|/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@",
   symbols: ' .-+x*#',
   blocks: ' ░▒▓█'
@@ -69,7 +70,7 @@ export function computeAsciiField(image, { cols, rows, light, rim }) {
       let l = lum[p];
       if (x > 0 && y > 0 && x < cols - 1 && y < rows - 1) {
         const blur = (lum[p - 1] + lum[p + 1] + lum[p - cols] + lum[p + cols]) * 0.25;
-        l += (l - blur) * 1.25;
+        l += (l - blur) * 1.45;
       }
       tone[p] = Math.max(0.10, Math.min(1.0, l));
     }
