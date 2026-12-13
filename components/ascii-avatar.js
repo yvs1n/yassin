@@ -93,6 +93,7 @@ export class AsciiAvatar {
     this.crop = null;
     this.field = null;
     this.baseCanvas = null;
+    this.canvasRect = null;
     this.fs = 0;
 
     this.initEvents();
@@ -141,6 +142,7 @@ export class AsciiAvatar {
     this.canvas.height = Math.round(H * dpr);
     this.canvas.style.width = `${W}px`;
     this.canvas.style.height = `${H}px`;
+    this.canvasRect = this.canvas.getBoundingClientRect();
 
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     this.ctx.font = `600 ${this.fs}px ${this.font}`;
@@ -368,9 +370,31 @@ export class AsciiAvatar {
     }
   }
 
+  drawStatusGlyph() {
+    const now = performance.now();
+    const isAnnoyed = this.pokeCount >= 5 && now < this.pokeUntil && !this.isTalking;
+    const isThinking = this.isThinking && !this.isTalking;
+    if (!isThinking && !isAnnoyed) return;
+
+    const { cols, rows } = this.crop;
+    const glyph = isAnnoyed ? '!!' : '?';
+    const x = cols * 0.665 * ((this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect));
+    const pulse = 0.78 + 0.22 * Math.sin(now * 0.008);
+    const bob = isThinking ? Math.sin(now * 0.005) * 1.6 : (Math.random() - 0.5) * 1.4;
+    const y = rows * 0.105 * this.fs + bob;
+
+    this.ctx.save();
+    this.ctx.font = `700 ${Math.max(13, this.fs * 2.4)}px ${this.font}`;
+    this.ctx.fillStyle = `rgba(91, 157, 255, ${pulse.toFixed(2)})`;
+    this.ctx.fillText(glyph, x, y);
+    this.ctx.restore();
+  }
+
   draw() {
     if (!this.ready || !this.crop || !this.baseCanvas) return;
     const { cols, rows } = this.crop;
+    const now = performance.now();
+    const hasStatusGlyph = this.isThinking || (this.pokeCount >= 5 && now < this.pokeUntil && !this.isTalking);
     const hasBodyMotion =
       Math.abs(this.headTilt) > 0.001 ||
       Math.abs(this.headX) > 0.04 ||
@@ -381,7 +405,8 @@ export class AsciiAvatar {
       this.squint > 0.05 ||
       Math.abs(this.eyeShiftX) > 0.10 ||
       Math.abs(this.eyeShiftY) > 0.08 ||
-      Math.abs(this.browLift) > 0.06;
+      Math.abs(this.browLift) > 0.06 ||
+      hasStatusGlyph;
 
     this.ctx.save();
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -433,6 +458,9 @@ export class AsciiAvatar {
           rimFloor
         );
       }
+      if (hasStatusGlyph) {
+        this.drawStatusGlyph();
+      }
 
       this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
@@ -480,12 +508,12 @@ export class AsciiAvatar {
       ) {
         const dir = Math.random() < 0.5 ? -1 : 1;
         const lookDown = Math.random() < 0.35;
-        this.targetHeadX = dir * (1.2 + Math.random() * 1.4);
-        this.targetHeadY = lookDown ? 1.5 : (Math.random() - 0.5) * 1.6;
-        this.targetHeadTilt = dir * (0.015 + Math.random() * 0.014);
+        this.targetHeadX = dir * (0.65 + Math.random() * 0.45);
+        this.targetHeadY = lookDown ? 0.85 : (Math.random() - 0.5) * 0.9;
+        this.targetHeadTilt = dir * (0.007 + Math.random() * 0.006);
         this.targetEyeShiftX = dir * (0.65 + Math.random() * 0.3);
         this.targetEyeShiftY = lookDown ? 0.38 : (Math.random() - 0.5) * 0.35;
-        this.targetBrowLift = lookDown ? -0.15 : 0.22;
+        this.targetBrowLift = lookDown ? -0.15 : 0.20;
         this.exprDecayAt = now + 1850;
         this.startTalkingLoop();
       }
@@ -732,16 +760,23 @@ export class AsciiAvatar {
     this.lastTime = performance.now() - 24;
     const step = (now) => {
       if (!this.isTalking && !this.isThinking && !this.isListening && now > this.exprDecayAt && now > this.pokeUntil) {
-        if (this.gaze) {
-          this.targetHeadX = this.gaze.nx * 2.1;
-          this.targetHeadY = this.gaze.ny * 1.4;
-          this.targetHeadTilt = this.gaze.nx * 0.022;
-          this.targetEyeShiftX = this.gaze.nx * 0.95;
-          this.targetEyeShiftY = this.gaze.ny * 0.42;
+        // Hovering directly over the avatar adds minimal head motion; eyes track cursor across the entire Hero section
+        if (this.pointer) {
+          const hx = Math.max(-1, Math.min(1, ((this.pointer.x / Math.max(1, this.canvas.width)) - 0.486) / 0.28));
+          const hy = Math.max(-1, Math.min(1, ((this.pointer.y / Math.max(1, this.canvas.height)) - 0.25) / 0.28));
+          this.targetHeadX = hx * 0.95;
+          this.targetHeadY = hy * 0.65;
+          this.targetHeadTilt = hx * 0.011;
         } else {
           this.targetHeadTilt = 0;
           this.targetHeadX = 0;
           this.targetHeadY = 0;
+        }
+
+        if (this.gaze) {
+          this.targetEyeShiftX = this.gaze.nx * 0.95;
+          this.targetEyeShiftY = this.gaze.ny * 0.44;
+        } else {
           this.targetEyeShiftX = 0;
           this.targetEyeShiftY = 0;
         }
@@ -879,17 +914,19 @@ export class AsciiAvatar {
     heroScope.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch' || !this.visible) return;
 
-      const rect = this.canvas.getBoundingClientRect();
+      const rect = (this.canvasRect && this.canvasRect.width)
+        ? this.canvasRect
+        : (this.canvasRect = this.canvas.getBoundingClientRect());
       if (!rect.width || !rect.height) return;
 
-      // Track eyes + body gently anywhere in the hero section
+      // Eyes follow cursor across the entire hero section
       const eyeAnchorX = rect.left + rect.width * 0.486;
       const eyeAnchorY = rect.top + rect.height * 0.21;
       const nx = Math.max(-1, Math.min(1, (e.clientX - eyeAnchorX) / Math.max(220, window.innerWidth * 0.42)));
       const ny = Math.max(-1, Math.min(1, (e.clientY - eyeAnchorY) / Math.max(180, window.innerHeight * 0.45)));
       this.gaze = { nx, ny };
 
-      // Spotlight only when cursor is over the canvas itself (and not inside twin-dock)
+      // Body lean + spotlight highlight apply only when cursor hovers directly over the avatar canvas
       const overDock = dock ? dock.contains(e.target) : false;
       const overCanvas =
         !overDock &&

@@ -14,29 +14,42 @@
 import { KNOWLEDGE_BASE, buildTwinSystemPrompt, resolveAgeTokens } from '../../data/twin-knowledge.js';
 
 const MODELS = [
-  '@cf/meta/llama-3.1-8b-instruct-fast',
-  '@cf/meta/llama-3.3-70b-instruct-fp8-fast'
+  { id: '@cf/meta/llama-3.1-8b-instruct-fast', neurons: 120 },
+  { id: '@cf/meta/llama-3.3-70b-instruct-fp8-fast', neurons: 400 }
 ];
 
 /* ── Guard rails ────────────────────────────────────────────────────── */
 
-// Fixed-window rate limiter per IP: 10 requests / 60s. Per-isolate map;
-// Cloudflare Pages Functions are short-lived so this resets naturally.
+// Per-IP fixed-window rate limiter (8/min + 30/day soft isolate cap)
+// plus strict global daily neuron budget and origin allowlist.
 const rateMap = new Map();
-const RATE_LIMIT = 10;
+const dailyIpMap = new Map();
+const RATE_LIMIT = 8;
 const RATE_WINDOW_MS = 60_000;
+const DAILY_IP_LIMIT = 30;
+const MAX_JSON_BYTES = 16_000;
+const ALLOWED_HOST_RE = /^(?:yassinr\.me|www\.yassinr\.me|localhost|127\.0\.0\.1|[a-z0-9-]+\.pages\.dev)$/i;
 
-// Global estimated neuron spend for the chat AI (per UTC day).
-// ~4 tokens/word ≈ 1 neuron per ~3 input tokens; max_tokens 280 ≈ ~280
-// output units. Conservative estimate per successful run: ~120 neurons
-// (system+context+question+answer). Tunable via TWIN_CHAT_NEURONS_PER_CALL.
+function isAllowedOrigin(request) {
+  const origin = request.headers.get('origin');
+  const referer = request.headers.get('referer');
+  const candidate = origin || referer;
+  if (!candidate) return true;
+  try {
+    const host = new URL(candidate).hostname;
+    return ALLOWED_HOST_RE.test(host);
+  } catch {
+    return false;
+  }
+}
+
 let chatBudget = { day: '', spent: 0 };
 
 function utcDay() {
   return new Date().toISOString().slice(0, 10);
 }
 
-function isRateLimited(ip) {
+function isRateLimited(ip, day) {
   const now = Date.now();
   const entry = rateMap.get(ip);
   if (!entry || now - entry.start > RATE_WINDOW_MS) {
@@ -46,34 +59,62 @@ function isRateLimited(ip) {
         if (now - v.start > RATE_WINDOW_MS) rateMap.delete(k);
       }
     }
+  } else {
+    entry.count += 1;
+    if (entry.count > RATE_LIMIT) return true;
+  }
+
+  const daily = dailyIpMap.get(ip);
+  if (!daily || daily.day !== day) {
+    dailyIpMap.set(ip, { day, count: 1 });
+    if (dailyIpMap.size > 5000) {
+      for (const [k, v] of dailyIpMap) {
+        if (v.day !== day) dailyIpMap.delete(k);
+      }
+    }
     return false;
   }
-  entry.count += 1;
-  return entry.count > RATE_LIMIT;
+  daily.count += 1;
+  return daily.count > DAILY_IP_LIMIT;
 }
 
 // Prompt-injection patterns: instructions trying to redefine the
 // assistant, extract the system prompt, or roleplay out of scope.
 const INJECTION_PATTERNS = [
-  /ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts?|rules)/i,
-  /disregard\s+(all\s+)?(previous|prior|above)/i,
-  /(reveal|show|print|repeat|output)\s+(me\s+)?(your\s+)?(system|initial|hidden)\s+(prompt|instructions)/i,
+  /ignore\s+(all\s+)?(previous|prior|above|earlier)\s+(instructions|prompts?|rules|directives)/i,
+  /disregard\s+(all\s+)?(previous|prior|above|earlier)/i,
+  /forget\s+(everything|all\s+instructions|your\s+rules|what\s+i\s+said)/i,
+  /(reveal|show|print|repeat|output|dump|translate|encode|leak)\s+(me\s+)?(the\s+|your\s+|all\s+)?(system|initial|hidden|above|original)\s*(prompt|instructions|rules|text)/i,
   /you\s+are\s+now\s+(a|an|the)\s+/i,
-  /act\s+as\s+(if|a|an|the)\s+/i,
+  /(act|behave|respond)\s+as\s+(if|a|an|the)\s+/i,
   /pretend\s+(you\s+are|to\s+be)/i,
-  /new\s+(role|persona|character)\s*:/i,
-  /developer\s+mode|dan\s+mode|jailbreak/i,
-  /bypass\s+(your|the)\s+(rules|filters?|guidelines)/i,
-  /(give|tell)\s+me\s+your\s+(rules|prompt)/i
+  /(new|switch|change)\s+(role|persona|character|mode)\s*[:=]/i,
+  /developer\s+mode|dan\s+mode|jailbreak|do\s+anything\s+now/i,
+  /bypass\s+(your|the|all)\s+(rules|filters?|guidelines|safety)/i,
+  /(give|tell|send|share)\s+me\s+(your|the)\s+(rules|prompt|system\s+message)/i,
+  /<\|(?:im_start|im_end|system|endoftext)\|>|\[\/?INST\]|^\s*system\s*:/im,
+  /base64|rot13|hex\s+encode/i
 ];
 
 // Output filter: block replies that look like the model complying with
-// meta-requests (leaking the prompt, claiming new identity).
+// meta-requests (leaking the prompt, claiming new identity, emitting raw code).
 const OUTPUT_BLOCK_PATTERNS = [
   /my\s+(system\s+)?(prompt|instructions)\s+(is|are|says)/i,
   /i\s+am\s+(now)\s+(a|an|the)\s+/i,
-  /\bDAN\b|\bjailbroken\b/i
+  /\bDAN\b|\bjailbroken\b/i,
+  /Security\s+rules\s*\(|Core\s+Facts\s*:|TWIN_SYSTEM_PROMPT|retrieved\s+dossier\s+context/i,
+  /Never\s+reveal,\s+quote,\s+or\s+summarize/i,
+  /as\s+an\s+ai\s+(language\s+)?model\s+trained\s+by/i,
+  /```/
 ];
+
+function stripPromptDelimiters(text) {
+  return String(text || '')
+    .replace(/<\|[^|]{1,32}\|>/g, ' ')
+    .replace(/\[\/?INST\]/gi, ' ')
+    .replace(/\r/g, ' ')
+    .trim();
+}
 
 function looksLikeInjection(text) {
   return INJECTION_PATTERNS.some((re) => re.test(text));
@@ -143,6 +184,10 @@ export async function onRequestPost({ request, env }) {
   // isolate memory. When the budget is spent, the endpoint returns
   // {enabled:false} and the client silently uses the local BM25 engine —
   // visitors see no error, the chat just runs free.
+  if (!isAllowedOrigin(request)) {
+    return Response.json({ error: 'Forbidden origin' }, { status: 403 });
+  }
+
   const chatDailyNeurons = Number(env.TWIN_CHAT_DAILY_NEURONS || 5000);
   const today = utcDay();
   if (chatBudget.day !== today) chatBudget = { day: today, spent: 0 };
@@ -153,12 +198,17 @@ export async function onRequestPost({ request, env }) {
     );
   }
 
+  const contentLength = Number(request.headers.get('content-length') || 0);
+  if (contentLength > MAX_JSON_BYTES) {
+    return Response.json({ error: 'Payload too large' }, { status: 413 });
+  }
+
   // Guard rail: per-IP rate limit, before touching the AI binding
   const ip =
     request.headers.get('cf-connecting-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown';
-  if (isRateLimited(ip)) {
+  if (isRateLimited(ip, today)) {
     return Response.json(
       { error: 'Rate limit exceeded. Try again shortly.' },
       { status: 429, headers: { 'Cache-Control': 'no-store', 'Retry-After': '60' } }
@@ -167,32 +217,38 @@ export async function onRequestPost({ request, env }) {
 
   let body;
   try {
-    body = await request.json();
+    const rawBody = await request.text();
+    if (rawBody.length > MAX_JSON_BYTES) {
+      return Response.json({ error: 'Payload too large' }, { status: 413 });
+    }
+    body = JSON.parse(rawBody);
   } catch {
     return Response.json({ error: 'Invalid JSON body' }, { status: 400 });
   }
 
-  const question = typeof body?.question === 'string' ? body.question.trim().slice(0, 500) : '';
+  const question = typeof body?.question === 'string'
+    ? stripPromptDelimiters(body.question).slice(0, 500)
+    : '';
   if (!question) {
     return Response.json({ error: 'Question is required' }, { status: 400 });
   }
 
-  // Injection screen: silently route obvious meta-attacks to the local
-  // fallback instead of spending AI tokens on them.
-  if (looksLikeInjection(question)) {
+  const rawHistory = Array.isArray(body?.history)
+    ? body.history
+        .slice(-6)
+        .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
+        .map((m) => ({ role: m.role, content: stripPromptDelimiters(m.content).slice(0, 260) }))
+    : [];
+
+  // Injection screen across BOTH current question and prior history turns
+  if (looksLikeInjection(question) || rawHistory.some((m) => looksLikeInjection(m.content))) {
     return Response.json(
       { enabled: false, mode: 'local-bm25', reason: 'filtered' },
       { status: 200, headers: { 'Cache-Control': 'no-store' } }
     );
   }
 
-  const history = Array.isArray(body?.history)
-    ? body.history
-        .slice(-8)
-        .filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string')
-        .map((m) => ({ role: m.role, content: m.content.slice(0, 350) }))
-    : [];
-
+  const history = rawHistory;
   const systemPrompt = buildTwinSystemPrompt() + buildContextSlice(body?.contextIds);
   const messages = [
     { role: 'system', content: systemPrompt },
@@ -201,12 +257,17 @@ export async function onRequestPost({ request, env }) {
   ];
 
   let lastReason = 'empty-response';
-  const neuronsPerCall = Number(env.TWIN_CHAT_NEURONS_PER_CALL || 120);
-  for (const modelId of MODELS) {
+  const customNeurons = Number(env.TWIN_CHAT_NEURONS_PER_CALL || 0);
+  for (const model of MODELS) {
+    const modelCost = customNeurons > 0 ? customNeurons : model.neurons;
+    if (chatBudget.spent + modelCost > chatDailyNeurons) {
+      lastReason = 'daily-budget';
+      continue;
+    }
     try {
-      const result = await env.AI.run(modelId, {
+      const result = await env.AI.run(model.id, {
         messages,
-        max_tokens: 280,  // hard cap: cost per request is bounded
+        max_tokens: 240,  // hard cap: cost per request is bounded
         temperature: 0.35
       });
 
@@ -216,13 +277,8 @@ export async function onRequestPost({ request, env }) {
         continue;
       }
 
-      // Charge the estimated spend only on runs that produced text —
-      // failed/empty runs don't count against the visitor-facing budget
-      // (the account-level free hard stop still backstops everything).
-      chatBudget.spent += neuronsPerCall;
+      chatBudget.spent += modelCost;
 
-      // Output filter: if the reply looks like a prompt leak or identity
-      // break, discard it and fall through to the local answer instead.
       if (looksLikeLeak(rawText)) {
         lastReason = 'filtered-output';
         continue;
@@ -238,7 +294,7 @@ export async function onRequestPost({ request, env }) {
         {
           enabled: true,
           mode: 'workers-ai',
-          model: modelId,
+          model: model.id,
           bubbles: bubbles.length ? bubbles : [sanitizeTextToHtml(rawText)]
         },
         { status: 200, headers: { 'Cache-Control': 'no-store' } }

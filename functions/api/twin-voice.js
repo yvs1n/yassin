@@ -25,6 +25,17 @@
 const RATE_LIMIT = 12;            // per IP per day
 const RATE_WINDOW_MS = 86_400_000;
 const MAX_BODY_BYTES = 1_500_000; // ~30-60s of opus audio
+const ALLOWED_HOST_RE = /^(?:yassinr\.me|www\.yassinr\.me|localhost|127\.0\.0\.1|[a-z0-9-]+\.pages\.dev)$/i;
+
+function isAllowedOrigin(request) {
+  const candidate = request.headers.get('origin') || request.headers.get('referer');
+  if (!candidate) return true;
+  try {
+    return ALLOWED_HOST_RE.test(new URL(candidate).hostname);
+  } catch {
+    return false;
+  }
+}
 
 const rateMap = new Map();        // per-IP caps
 let budget = { day: '', spent: 0 }; // global estimated neuron spend
@@ -88,6 +99,9 @@ function json(obj, status = 200) {
 }
 
 export async function onRequestPost({ request, env }) {
+  if (!isAllowedOrigin(request)) {
+    return json({ error: 'Forbidden origin' }, 403);
+  }
   if (!env || !env.AI) {
     return json({ error: 'Voice transcription unavailable' }, 503);
   }

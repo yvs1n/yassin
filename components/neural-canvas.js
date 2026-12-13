@@ -458,7 +458,7 @@ export function initNeuralCanvas() {
     gl.bindBuffer(gl.ARRAY_BUFFER, posBuffer);
     gl.bufferData(gl.ARRAY_BUFFER, positions, gl.DYNAMIC_DRAW);
 
-    if (topologyTick % 2 === 0 || !move) {
+    if (topologyTick % 3 === 0 || !move) {
       rebuildTopology();
     }
     topologyTick++;
@@ -527,16 +527,27 @@ export function initNeuralCanvas() {
   if (prefersReducedMotion) return;
 
   let last = performance.now();
+  let rafId = null;
+
   function loop(now) {
-    requestAnimationFrame(loop);
     if (document.hidden) {
-      last = now;
+      rafId = null;
       return;
     }
+    rafId = requestAnimationFrame(loop);
     const dt = now - last;
+    if (dt < 14) return; // keep steady <=60fps even on 120Hz/144Hz displays
     last = now;
     const dtScale = Math.min(dt / 16.6667, 2.5);
     drawScene(true, dtScale);
   }
-  requestAnimationFrame(loop);
+
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && !rafId) {
+      last = performance.now();
+      rafId = requestAnimationFrame(loop);
+    }
+  });
+
+  rafId = requestAnimationFrame(loop);
 }

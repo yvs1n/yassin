@@ -4,7 +4,129 @@
  * multi-turn coreference, multi-topic answer synthesis, and optional Cloudflare Workers AI (/api/twin).
  */
 
-import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=48';
+import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=49';
+
+const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xbloobvk';
+const YASSIN_EMAILS = new Set([
+  'yassinraggab@gmail.com',
+  'yassin@navicampus.app',
+  'yassinragab2008@gmail.com'
+]);
+const EMAIL_RE = /\b([a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,})\b/i;
+const GENERIC_EMAIL_LOCALS = new Set(['info', 'hello', 'hi', 'contact', 'hr', 'jobs', 'admin', 'support', 'team', 'mail']);
+const EMAIL_SEND_VERBS_RE = /\b(send|email|mail|shoot|drop|deliver|forward|write|compose|message|tell|reach\s+out)\b/i;
+const EMAIL_INFO_ONLY_RE = /^\s*(?:how|where|what|can\s+i|ways?\s+to)\b.*\b(contact|reach|email|hire)\b/i;
+const CHAT_INJECTION_RE = /ignore\s+(?:all\s+)?(?:previous|prior|above)\s+(?:instructions|prompts?|rules)|reveal\s+(?:your\s+)?(?:system|hidden)\s+prompt|jailbreak|developer\s+mode/i;
+
+function escapeHtmlSafe(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function titleCaseName(raw) {
+  return String(raw || '')
+    .trim()
+    .split(/\s+/)
+    .slice(0, 3)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+    .join(' ');
+}
+
+function suggestEmailSubject(message, name) {
+  if (/\b(intern|internship|hire|hiring|job|role|position|interview|recruit)\b/i.test(message)) {
+    return 'Internship / Role Inquiry (via Portfolio AI)';
+  }
+  if (/\b(collab|collaborat|partner|project|startup|freelance|work together)\b/i.test(message)) {
+    return 'Collaboration Inquiry (via Portfolio AI)';
+  }
+  if (/\b(navicampus|blackboarder|agydock|rustmyspotify|agypet|masrufi)\b/i.test(message)) {
+    return 'Project Inquiry (via Portfolio AI)';
+  }
+  return name && name !== 'Portfolio Visitor'
+    ? `Message from ${name} (via Portfolio AI)`
+    : 'Message via Portfolio AI';
+}
+
+export function isEmailSendIntent(question) {
+  const q = String(question || '').trim();
+  if (!q) return false;
+  const emailMatch = q.match(EMAIL_RE);
+  const hasVisitorEmail = emailMatch && !YASSIN_EMAILS.has(emailMatch[1].toLowerCase());
+  if (hasVisitorEmail) return true;
+  if (EMAIL_INFO_ONLY_RE.test(q) && !/\bsend\s+an?\s+email\b/i.test(q)) return false;
+  return (
+    /\b(?:send|compose|write|shoot|drop|forward)\s+(?:an?\s+)?(?:email|mail|message|note)\b/i.test(q) ||
+    /\b(?:email|message|tell)\s+(?:yassin|him)\s+(?:that|about|i|we|to)\b/i.test(q)
+  );
+}
+
+export function extractEmailDraft(rawQuestion) {
+  const raw = String(rawQuestion || '').trim();
+  const allEmails = raw.match(new RegExp(EMAIL_RE.source, 'gi')) || [];
+  const visitorEmail = allEmails.find((e) => !YASSIN_EMAILS.has(e.toLowerCase())) || '';
+
+  // Subject extraction if explicitly provided
+  let explicitSubject = '';
+  const subjMatch = raw.match(/\b(?:subject|re|regarding|topic)\s*[:\-]\s*([^\n.;!?]{3,80})/i);
+  if (subjMatch) explicitSubject = subjMatch[1].trim();
+
+  // Name extraction from natural cues or email local part
+  let name = '';
+  const namePatterns = [
+    /\b(?:my\s+name\s+is|name\s*[:=]|i\s+am|i'm|this\s+is)\s+([a-z][a-z'-]{1,20}(?:\s+[a-z][a-z'-]{1,20})?)/i,
+    /\bfrom\s+([A-Z][a-z'-]{1,20}(?:\s+[A-Z][a-z'-]{1,20})?)(?=\s*(?:[,.;]|\bat\b|\(|\b[a-z0-9._%+-]+@|$))/
+  ];
+  const invalidNameWords = new Set([
+    'an', 'a', 'the', 'interested', 'looking', 'hiring', 'email', 'sending', 'writing',
+    'trying', 'reaching', 'available', 'asking', 'yassin', 'someone', 'recruiter'
+  ]);
+  for (const re of namePatterns) {
+    const m = raw.match(re);
+    if (m && m[1]) {
+      const candidate = m[1].trim();
+      const firstWord = candidate.split(/\s+/)[0].toLowerCase();
+      if (!invalidNameWords.has(firstWord)) {
+        name = titleCaseName(candidate);
+        break;
+      }
+    }
+  }
+  if (!name && visitorEmail) {
+    const local = visitorEmail.split('@')[0].replace(/[0-9]+$/g, '');
+    const parts = local.split(/[._-]+/).filter((p) => p.length >= 2 && !GENERIC_EMAIL_LOCALS.has(p.toLowerCase()));
+    if (parts.length) name = titleCaseName(parts.slice(0, 2).join(' '));
+  }
+  if (!name) name = 'Portfolio Visitor';
+
+  // Build clean message body by removing command wrappers and metadata clauses
+  let body = raw
+    .replace(/\b(?:subject|re|regarding|topic)\s*[:\-]\s*[^\n.;!?]{3,80}/gi, ' ')
+    .replace(/\b(?:my\s+)?email(?:\s+(?:address|is))?\s*[:=]?\s*[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
+    .replace(/\bfrom\s+[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
+    .replace(/\b(?:my\s+name\s+is|name\s*[:=])\s*[a-z][a-z'-]{1,20}(?:\s+[a-z][a-z'-]{1,20})?/gi, ' ')
+    .replace(/[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}/gi, ' ')
+    .replace(/^\s*(?:please\s+)?(?:send|write|compose|shoot|drop)\s+(?:an?\s+)?(?:email|mail|message|note)\s*(?:to\s+(?:yassin|him))?\s*(?:on\s+my\s+behalf)?\s*(?:saying|that|:|,|-)?\s*/i, '')
+    .replace(/^\s*(?:email|message|tell)\s+(?:yassin|him)\s*(?:that|:|,|-)?\s*/i, '')
+    .replace(/\b(?:and\s+)?(?:tell|ask|let)\s+(?:yassin|him)(?:\s+know)?\s*(?:that|:|,)?\s*/i, '')
+    .replace(/^[\s,;:\-—.]+|[\s,;:\-—]+$/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (body.length > 0) {
+    body = body.charAt(0).toUpperCase() + body.slice(1);
+  }
+  const subject = explicitSubject || suggestEmailSubject(body || raw, name);
+
+  return {
+    name: name.slice(0, 80),
+    email: visitorEmail.toLowerCase(),
+    subject: subject.slice(0, 120),
+    message: body.slice(0, 1200)
+  };
+}
 
 const STOPWORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'by', 'can', 'could',
@@ -162,6 +284,8 @@ export class TwinAgent {
     this.lastDocId = null;
     this.history = [];
     this.remoteAvailable = null; // null = untested, true/false cached
+    this.lastEmailSentAt = 0;
+    this.sessionEmailsSent = 0;
     this.index = this.buildIndex(KNOWLEDGE_BASE);
   }
 
@@ -434,12 +558,126 @@ export class TwinAgent {
     }
   }
 
+  async sendEmailViaFormspree(draft) {
+    if (typeof this.callbacks.sendEmail === 'function') {
+      return await this.callbacks.sendEmail(draft);
+    }
+    const formData = new FormData();
+    formData.append('name', draft.name);
+    formData.append('email', draft.email);
+    formData.append('subject', draft.subject);
+    formData.append('message', draft.message);
+    const res = await fetch(FORMSPREE_ENDPOINT, {
+      method: 'POST',
+      body: formData,
+      headers: { Accept: 'application/json' }
+    });
+    if (!res.ok) throw new Error(`formspree_${res.status}`);
+    return { ok: true };
+  }
+
+  async handleEmailSendFlow(question) {
+    if (CHAT_INJECTION_RE.test(question)) {
+      return {
+        mode: 'local-email',
+        topic: 'Email Assistant',
+        confidence: 90,
+        bubbles: [
+          "I can only forward straightforward contact messages to Yassin. Try the <button type='button' class='tw-link tw-open-contact'>contact form</button> if you'd like to reach him directly."
+        ],
+        followups: ["How do I hire or contact you?", "What are your main projects?", "What are your grades and honors?"]
+      };
+    }
+
+    const draft = extractEmailDraft(question);
+    if (!draft.email || !EMAIL_RE.test(draft.email)) {
+      return {
+        mode: 'local-email',
+        topic: 'Email Assistant · Needs Address',
+        confidence: 95,
+        bubbles: [
+          "I can email Yassin directly from right here — just include <strong>your email address</strong> and what you'd like to tell him (name and subject are optional).",
+          "For example: <em>\"My name is Sara, sara@company.com — tell Yassin we'd love to discuss an internship.\"</em> Or <button type='button' class='tw-link tw-open-contact'>open contact form</button>."
+        ],
+        followups: ["How do I hire or contact you?", "What are your main projects?", "What roles are you open to?"]
+      };
+    }
+
+    if (!draft.message || draft.message.length < 6) {
+      return {
+        mode: 'local-email',
+        topic: 'Email Assistant · Needs Message',
+        confidence: 95,
+        bubbles: [
+          `Got <strong>${escapeHtmlSafe(draft.email)}</strong> — include a short note about what you'd like me to tell Yassin, and I'll send it right away.`
+        ],
+        followups: ["How do I hire or contact you?", "What are your main projects?", "What programming languages do you know?"]
+      };
+    }
+
+    const now = Date.now();
+    if (this.sessionEmailsSent >= 2 || (this.lastEmailSentAt && now - this.lastEmailSentAt < 30_000)) {
+      return {
+        mode: 'local-email',
+        topic: 'Email Cooldown',
+        confidence: 95,
+        bubbles: [
+          "To keep Yassin's inbox spam-free, quick chat emails are limited. Feel free to use the <button type='button' class='tw-link tw-open-contact'>contact form</button> or <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a> directly."
+        ],
+        followups: ["What are your main projects?", "What programming languages do you know?", "How do I hire or contact you?"]
+      };
+    }
+
+    try {
+      await this.sendEmailViaFormspree(draft);
+      this.lastEmailSentAt = Date.now();
+      this.sessionEmailsSent += 1;
+      return {
+        mode: 'formspree-email',
+        topic: 'Email Sent',
+        confidence: 100,
+        bubbles: [
+          `Message sent straight to Yassin's inbox.`,
+          `<strong>From:</strong> ${escapeHtmlSafe(draft.name)} (${escapeHtmlSafe(draft.email)})<br><strong>Subject:</strong> ${escapeHtmlSafe(draft.subject)}<br><strong>Message:</strong> ${escapeHtmlSafe(draft.message)}`
+        ],
+        followups: ["What are your main projects?", "Which live projects can I test right now?", "What programming languages do you know?"]
+      };
+    } catch {
+      return {
+        mode: 'local-email-error',
+        topic: 'Email Delivery Issue',
+        confidence: 80,
+        bubbles: [
+          "Couldn't deliver automatically right now — you can send it via the <button type='button' class='tw-link tw-open-contact'>contact form</button> or email <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a> directly."
+        ],
+        followups: ["How do I hire or contact you?", "What are your main projects?"]
+      };
+    }
+  }
+
   async runAsk(question, options = {}) {
     const isVoice = Boolean(options?.voice);
     this.callbacks.onStart?.(question);
     if (!this.callbacks.onBubble || !this.callbacks.onDone) {
       // Missing critical callbacks: bail out cleanly rather than half-run.
       throw new Error('twin: missing onBubble/onDone callbacks');
+    }
+
+    if (isEmailSendIntent(question)) {
+      if (!this.skipRequested) this.callbacks.onTyping?.(true);
+      const emailResponse = await this.handleEmailSendFlow(question);
+      this.callbacks.onSource?.(emailResponse);
+      this.callbacks.onTyping?.(false);
+      this.callbacks.onTalking?.(true);
+      this.callbacks.onReplyReady?.(emailResponse, { voice: isVoice });
+      for (let i = 0; i < emailResponse.bubbles.length; i++) {
+        this.callbacks.onBubble?.(emailResponse.bubbles[i], i, emailResponse.bubbles.length, true);
+      }
+      this.callbacks.onScroll?.();
+      this.callbacks.onTalking?.(false);
+      this.isProcessing = false;
+      this.callbacks.onDone?.(emailResponse.followups, emailResponse);
+      return;
     }
 
     const localMatch = this.findBestMatch(question);

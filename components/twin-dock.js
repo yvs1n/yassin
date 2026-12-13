@@ -4,7 +4,7 @@
  * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=50';
+import { TwinAgent } from './twin-agent.js?v=51';
 
 
 function escapeHtml(str) {
@@ -723,8 +723,15 @@ export function initTwinDock({ avatar }) {
     });
   }
 
-  // Click on exchange: navigate internal section links or skip typing
+  // Click on exchange: navigate internal section links, open contact form, or skip typing
   exchangeBox.addEventListener('click', (e) => {
+    const contactBtn = e.target.closest('.tw-open-contact');
+    if (contactBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      document.getElementById('open-contact-btn')?.click();
+      return;
+    }
     const link = e.target.closest('a[data-nav-index]');
     if (link) {
       e.preventDefault();
