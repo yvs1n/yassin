@@ -4,7 +4,7 @@
  * clear-chat control, voice input, and keyboard shortcuts (/ to focus, Esc to skip/blur).
  */
 
-import { TwinAgent } from './twin-agent.js?v=49';
+import { TwinAgent } from './twin-agent.js?v=50';
 
 
 function escapeHtml(str) {
@@ -30,12 +30,15 @@ export function initTwinDock({ avatar }) {
   let hasMessages = false;
   let isExpanded = false;
   let voiceReplyPending = false;
+  let isTtsSpeaking = false;
   let isListening = false;
   let isRequestingMic = false;
   let isTranscribing = false;
   let cancelVoiceSession = () => {};
   let finishVoiceSession = () => {};
   let statusNoticeTimer = null;
+  // Pre-warm speech voices once so first voice reply plays with minimal startup lag
+  try { window.speechSynthesis?.getVoices?.(); } catch { /* ignore */ }
   // Guard rails: per-question min gap + rolling 5-per-30s rate limit
   let lastAskAt = 0;
   let askTimestamps = [];
@@ -74,9 +77,18 @@ export function initTwinDock({ avatar }) {
   }
 
   function stopSpeechOutput() {
+    isTtsSpeaking = false;
     if (window.speechSynthesis && window.speechSynthesis.speaking) {
       window.speechSynthesis.cancel();
     }
+    if (avatar && !twin.isProcessing) avatar.setTalking(false);
+  }
+
+  function pickPreferredVoice() {
+    const voices = window.speechSynthesis?.getVoices?.() || [];
+    return voices.find((v) => /en/i.test(v.lang) && /(natural|neural|google|daniel|guy|ryan)/i.test(v.name))
+      || voices.find((v) => /^en(-|_|$)/i.test(v.lang))
+      || null;
   }
 
   function speakBubbles(htmlList) {
@@ -91,12 +103,32 @@ export function initTwinDock({ avatar }) {
     const text = (tmp.textContent || '').replace(/\s+/g, ' ').trim();
     if (!text) return;
     const utter = new SpeechSynthesisUtterance(text);
-    utter.rate = 1.04;
-    utter.pitch = 0.96;
-    utter.onstart = () => { if (avatar) avatar.setTalking(true); };
-    utter.onboundary = () => { if (avatar?.pulseTalkingWord) avatar.pulseTalkingWord(); };
-    utter.onend = () => { if (avatar) avatar.setTalking(false); };
-    utter.onerror = () => { if (avatar) avatar.setTalking(false); };
+    const voice = pickPreferredVoice();
+    if (voice) utter.voice = voice;
+    utter.rate = 1.08;
+    utter.pitch = 0.98;
+    utter.onstart = () => {
+      isTtsSpeaking = true;
+      if (avatar) avatar.setTalking(true);
+    };
+    utter.onboundary = (ev) => {
+      if (!avatar) return;
+      if (typeof ev?.charIndex === 'number' && avatar.reactToSpeech) {
+        const len = Math.max(4, Math.min(18, (ev.charLength || 8) + 2));
+        avatar.reactToSpeech(text.slice(ev.charIndex, ev.charIndex + len));
+      } else if (avatar.pulseTalkingWord) {
+        avatar.pulseTalkingWord();
+      }
+    };
+    utter.onend = () => {
+      isTtsSpeaking = false;
+      if (avatar && !twin.isProcessing) avatar.setTalking(false);
+    };
+    utter.onerror = () => {
+      isTtsSpeaking = false;
+      if (avatar && !twin.isProcessing) avatar.setTalking(false);
+    };
+    isTtsSpeaking = true;
     window.speechSynthesis.speak(utter);
   }
 
@@ -147,10 +179,24 @@ export function initTwinDock({ avatar }) {
     onTyping: (isTyping) => {
       const typingRow = document.getElementById('twin-typing-row');
       if (typingRow) typingRow.style.display = isTyping ? 'flex' : 'none';
+      if (avatar?.setThinking) avatar.setThinking(isTyping);
     },
 
     onTalking: (isTalking) => {
-      if (avatar) avatar.setTalking(isTalking);
+      if (!avatar) return;
+      if (isTalking || !isTtsSpeaking) avatar.setTalking(isTalking);
+    },
+
+    onReplyReady: (response, meta) => {
+      if (meta?.voice || voiceReplyPending) {
+        speakBubbles(response?.bubbles);
+      }
+    },
+
+    onSpeechChunk: (textChunk) => {
+      if (!isTtsSpeaking && avatar?.reactToSpeech) {
+        avatar.reactToSpeech(textChunk);
+      }
     },
 
     onScroll: () => {
@@ -184,7 +230,7 @@ export function initTwinDock({ avatar }) {
       return bubbleRow.querySelector('.bubble-text');
     },
 
-    onDone: (followups, response) => {
+    onDone: (followups) => {
       document.getElementById('twin-typing-row')?.remove();
       document.getElementById('twin-skip-hint')?.remove();
       if (submitBtn) {
@@ -194,7 +240,7 @@ export function initTwinDock({ avatar }) {
       }
       renderChips(followups);
       exchangeBox.scrollTop = exchangeBox.scrollHeight;
-      speakBubbles(response?.bubbles);
+      if (avatar && !isTtsSpeaking) avatar.setTalking(false);
     }
   });
 
@@ -365,7 +411,7 @@ export function initTwinDock({ avatar }) {
         if (spoken && !twin.isProcessing) {
           voiceReplyPending = true;
           inputField.value = '';
-          twin.ask(spoken);
+          twin.ask(spoken, { voice: true });
         }
       });
       rec.addEventListener('error', (ev) => {
@@ -505,7 +551,7 @@ export function initTwinDock({ avatar }) {
         if (spoken && !twin.isProcessing) {
           voiceReplyPending = true;
           inputField.placeholder = defaultPlaceholder;
-          twin.ask(spoken);
+          twin.ask(spoken, { voice: true });
           return;
         }
       }
@@ -551,7 +597,19 @@ export function initTwinDock({ avatar }) {
       if (isListening || isRequestingMic || isTranscribing || twin.isProcessing) return;
       isRequestingMic = true;
       try {
-        mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        try {
+          mediaStream = await navigator.mediaDevices.getUserMedia({
+            audio: {
+              channelCount: 1,
+              sampleRate: 16000,
+              echoCancellation: true,
+              noiseSuppression: true,
+              autoGainControl: true
+            }
+          });
+        } catch {
+          mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        }
       } catch (err) {
         isRequestingMic = false;
         setListeningState(false, true);
@@ -576,7 +634,12 @@ export function initTwinDock({ avatar }) {
           : MediaRecorder.isTypeSupported('audio/mp4')
             ? 'audio/mp4'
             : '';
-        mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+        const recOpts = mime ? { mimeType: mime, audioBitsPerSecond: 16000 } : { audioBitsPerSecond: 16000 };
+        try {
+          mediaRecorder = new MediaRecorder(mediaStream, recOpts);
+        } catch {
+          mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
+        }
       } catch {
         stopRecordingTracks();
         setListeningState(false, true);

@@ -11,7 +11,7 @@
  * allows it.
  */
 
-import { KNOWLEDGE_BASE, TWIN_SYSTEM_PROMPT } from '../../data/twin-knowledge.js';
+import { KNOWLEDGE_BASE, buildTwinSystemPrompt, resolveAgeTokens } from '../../data/twin-knowledge.js';
 
 const MODELS = [
   '@cf/meta/llama-3.1-8b-instruct-fast',
@@ -111,7 +111,7 @@ function buildContextSlice(contextIds = []) {
 
   if (!selected.length) return '';
   return '\n\nRelevant Project/Topic Details:\n' + selected
-    .map((doc) => `[${doc.topic}]\n${doc.bubbles.map(stripHtml).join(' ')}`)
+    .map((doc) => `[${doc.topic}]\n${resolveAgeTokens(doc.bubbles.map(stripHtml).join(' '))}`)
     .join('\n\n');
 }
 
@@ -193,7 +193,7 @@ export async function onRequestPost({ request, env }) {
         .map((m) => ({ role: m.role, content: m.content.slice(0, 350) }))
     : [];
 
-  const systemPrompt = TWIN_SYSTEM_PROMPT + buildContextSlice(body?.contextIds);
+  const systemPrompt = buildTwinSystemPrompt() + buildContextSlice(body?.contextIds);
   const messages = [
     { role: 'system', content: systemPrompt },
     ...history,

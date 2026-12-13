@@ -4,6 +4,7 @@
 
 ## Identity & Contact
 - Name: Yassin Mohamed Ragab (Yassin Ragab, `@yvs1n`)
+- Birthdate: August 13, 2008
 - Role: Computer Engineering Student & AI Systems Developer
 - Location: Sharjah & Ras Al Khaimah, United Arab Emirates
 - University: University of Sharjah (UOS), College of Computing & Informatics (2026–2030)

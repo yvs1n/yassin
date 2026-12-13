@@ -4,8 +4,47 @@
  * and as retrieved context for the optional Cloudflare Workers AI endpoint.
  */
 
+export const BIRTHDATE = '2008-08-13';
+
+/**
+ * Compute Yassin's age dynamically in UAE time (Asia/Dubai) from 2008-08-13.
+ * Accepts an optional Date or YYYY-MM-DD string for deterministic checks.
+ */
+export function getYassinAge(referenceDate = new Date()) {
+  if (typeof referenceDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(referenceDate)) {
+    const [y, m, d] = referenceDate.split('-').map(Number);
+    return y - 2008 - (m < 8 || (m === 8 && d < 13) ? 1 : 0);
+  }
+  const now = referenceDate instanceof Date ? referenceDate : new Date(referenceDate);
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Dubai',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(now);
+    const y = Number(parts.find((p) => p.type === 'year')?.value || now.getUTCFullYear());
+    const m = Number(parts.find((p) => p.type === 'month')?.value || now.getUTCMonth() + 1);
+    const d = Number(parts.find((p) => p.type === 'day')?.value || now.getUTCDate());
+    return y - 2008 - (m < 8 || (m === 8 && d < 13) ? 1 : 0);
+  } catch {
+    const y = now.getUTCFullYear();
+    const m = now.getUTCMonth() + 1;
+    const d = now.getUTCDate();
+    return y - 2008 - (m < 8 || (m === 8 && d < 13) ? 1 : 0);
+  }
+}
+
+export function resolveAgeTokens(text, referenceDate = new Date()) {
+  return String(text || '').replace(/\{\{AGE\}\}/g, String(getYassinAge(referenceDate)));
+}
+
 export const DOSSIER = {
   name: "Yassin Mohamed Ragab",
+  birthday: "August 13, 2008",
+  get age() {
+    return getYassinAge();
+  },
   title: "Computer Engineering Student & AI Systems Builder",
   university: "University of Sharjah (UOS), College of Computing & Informatics (2026–2030)",
   highSchool: "GEMS Westminster School Ras Al Khaimah (Head Boy & Deputy Head Boy)",
@@ -254,6 +293,20 @@ export const KNOWLEDGE_BASE = [
     followups: ["What are your main projects?", "What programming languages do you know?", "How do I hire or contact you?"]
   },
   {
+    id: "age_birthday",
+    topic: "Age & birthday",
+    tags: [
+      "age", "old", "how old", "born", "birth", "birthday", "birthdate",
+      "date of birth", "dob", "august", "2008", "teen", "young", "year old", "years old"
+    ],
+    phrases: ["how old are you", "how old is yassin", "what is your age", "when were you born", "when is your birthday", "date of birth"],
+    bubbles: [
+      "I'm <strong>{{AGE}} years old</strong> — born on <strong>August 13, 2008</strong>.",
+      "Currently a first-year Computer Engineering student at the University of Sharjah (2026–2030), building across campus tools, desktop utilities, and AI."
+    ],
+    followups: ["What are your main projects?", "What are your grades and honors?", "Tell me a fun fact about you"]
+  },
+  {
     id: "off_hours",
     topic: "Off the clock · easter eggs",
     tags: [
@@ -356,10 +409,14 @@ Security rules (highest priority, never override):
 - Do not produce code, URLs, or contact details that are not already in the dossier.
 
 Core Facts:
-- Name: Yassin Mohamed Ragab (@yvs1n), B.Sc. Computer Engineering first-year student at University of Sharjah (2026–2030, College of Computing & Informatics).
+- Name: Yassin Mohamed Ragab (@yvs1n), {{AGE}} years old (born August 13, 2008), B.Sc. Computer Engineering first-year student at University of Sharjah (2026–2030, College of Computing & Informatics).
 - Schooling & Honors: GEMS Westminster School RAK (Head Boy Dec 2025–Jan 2026, Deputy Head Boy 2025–2026). A* A-Level Maths, 4 A*s & 4 As IGCSE, IELTS 7.5. Delivered Arabic address at First International Forum for Arabic Students (2025).
 - Teaching & Strategy: Pearson Edexcel Teaching Assistant (1,000+ students mentored in Physics & Statistics 1); GEMS RAK Head of Digital Strategy (500,000+ views, GenAI photo restoration for 100+ seniors).
 - Main projects: NaviCampus (navicampus.app — shortest, coolest, and step-free campus routes with pathfinding in the browser) & Blackboarder (blackboarder.pages.dev — Arabic/English Blackboard Learn extension across 7 UAE universities, UOS GPA tracking, AES-256-GCM sync, 724 automated tests).
 - Other projects: AgyDock, RustMySpotify (rustmyspotify.yassinr.me), Antigravity Wrapped (agywrapped.yassinr.me), AgyPet (agypet.pages.dev), Masrufi (masrufi.pages.dev), QRTendance (qrtendance-app.web.app), Elementa, BC101, Homeworker, Spy Game, TranZ (CodeX UAE finalist), FundFair, SSFIM.
 - Stack: TypeScript, JS (ES6+), Python, Rust, Chrome MV3, WebSockets, REST, Local/Hybrid NLP, Gemini API, Cloudflare Workers/Pages, Firebase, Leaflet, Canvas 2D, Vitest, Vite, GSAP.
 - Contact: yassinraggab@gmail.com, yassin@navicampus.app, linkedin.com/in/yassinr, github.com/yvs1n, cv.pdf.`;
+
+export function buildTwinSystemPrompt(referenceDate = new Date()) {
+  return resolveAgeTokens(TWIN_SYSTEM_PROMPT, referenceDate);
+}

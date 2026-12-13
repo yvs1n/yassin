@@ -29,6 +29,37 @@ const MAX_BODY_BYTES = 1_500_000; // ~30-60s of opus audio
 const rateMap = new Map();        // per-IP caps
 let budget = { day: '', spent: 0 }; // global estimated neuron spend
 
+function arrayBufferToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let binary = '';
+  const chunkSize = 0x2000;
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize));
+  }
+  return btoa(binary);
+}
+
+async function transcribeWithWorkersAI(ai, audio) {
+  // Prefer Whisper large-v3-turbo (base64 + vad_filter) for much faster turnarounds,
+  // falling back to classic @cf/openai/whisper (uint8 array) if turbo is unavailable.
+  try {
+    return await ai.run('@cf/openai/whisper-large-v3-turbo', {
+      audio: arrayBufferToBase64(audio),
+      task: 'transcribe',
+      language: 'en',
+      vad_filter: true
+    });
+  } catch (turboErr) {
+    try {
+      return await ai.run('@cf/openai/whisper', {
+        audio: Array.from(new Uint8Array(audio))
+      });
+    } catch {
+      throw turboErr;
+    }
+  }
+}
+
 function isRateLimited(ip) {
   const now = Date.now();
   const entry = rateMap.get(ip);
@@ -106,14 +137,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   try {
-    // ponytail: the binding validates against the official schema
-    // (schema-input.json): object form's `audio` MUST be an array of
-    // integers 0-255. Uint8Array/ArrayBuffer/Blob JSON-serialize into
-    // objects (errors 8006/5006); a base64 string is only valid for the
-    // direct REST upload, not the binding. Array.from is the documented form.
-    const result = await env.AI.run('@cf/openai/whisper', {
-      audio: Array.from(new Uint8Array(audio))
-    });
+    const result = await transcribeWithWorkersAI(env.AI, audio);
     // Charge the estimate only on success (failed runs are Cloudflare's
     // problem, and erring low here could let spend drift up — but failed
     // runs are rare and the free hard stop backstops everything).

@@ -4,7 +4,7 @@
  * multi-turn coreference, multi-topic answer synthesis, and optional Cloudflare Workers AI (/api/twin).
  */
 
-import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK } from '../data/twin-knowledge.js?v=47';
+import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=48';
 
 const STOPWORDS = new Set([
   'a', 'an', 'and', 'are', 'as', 'at', 'be', 'been', 'by', 'can', 'could',
@@ -61,7 +61,12 @@ const SYNONYMS = {
   project: ['projects', 'flagship', 'built'],
   desktop: ['agydock', 'rust', 'rustmyspotify'],
   compare: ['versus', 'difference'],
-  vs: ['compare', 'versus']
+  vs: ['compare', 'versus'],
+  age: ['old', 'birthday', 'born'],
+  bday: ['birthday', 'age', 'born'],
+  dob: ['birthday', 'age', 'born'],
+  born: ['birthday', 'age'],
+  young: ['age', 'old']
 };
 
 const COMPARE_CUES = /\b(compare|comparison|vs\.?|versus|difference between|both)\b/i;
@@ -315,7 +320,7 @@ export class TwinAgent {
           topic: `${bestSub.doc.topic} + ${secondSub.doc.topic}`,
           confidence: Math.min(99, Math.round(74 + bestSub.score * 2.2)),
           contextIds: [bestSub.doc.id, secondSub.doc.id],
-          bubbles: [...b1, ...b2],
+          bubbles: [...b1, ...b2].map((b) => resolveAgeTokens(b)),
           followups
         };
       }
@@ -326,7 +331,7 @@ export class TwinAgent {
         topic: bestSub.doc.topic,
         confidence: Math.min(99, Math.round(68 + bestSub.score * 2.8)),
         contextIds: [bestSub.doc.id],
-        bubbles: bestSub.doc.bubbles,
+        bubbles: bestSub.doc.bubbles.map((b) => resolveAgeTokens(b)),
         followups: bestSub.doc.followups
       };
     }
@@ -337,7 +342,7 @@ export class TwinAgent {
         topic: topAll.doc.topic,
         confidence: 95,
         contextIds: ['smalltalk'],
-        bubbles: topAll.doc.bubbles,
+        bubbles: topAll.doc.bubbles.map((b) => resolveAgeTokens(b)),
         followups: topAll.doc.followups
       };
     }
@@ -347,7 +352,7 @@ export class TwinAgent {
       topic: GENERAL_FALLBACK.topic,
       confidence: 0,
       contextIds: [],
-      bubbles: GENERAL_FALLBACK.bubbles,
+      bubbles: GENERAL_FALLBACK.bubbles.map((b) => resolveAgeTokens(b)),
       followups: GENERAL_FALLBACK.followups
     };
   }
@@ -405,13 +410,13 @@ export class TwinAgent {
     this.lastDocId = null;
   }
 
-  async ask(question) {
+  async ask(question, options = {}) {
     if (this.isProcessing) return;
     this.isProcessing = true;
     this.skipRequested = false;
 
     try {
-      await this.runAsk(question);
+      await this.runAsk(question, options);
     } catch (err) {
       // Self-healing: if anything in the answer pipeline throws (mobile
       // speech/rendering quirks), recover the dock instead of leaving it
@@ -429,7 +434,8 @@ export class TwinAgent {
     }
   }
 
-  async runAsk(question) {
+  async runAsk(question, options = {}) {
+    const isVoice = Boolean(options?.voice);
     this.callbacks.onStart?.(question);
     if (!this.callbacks.onBubble || !this.callbacks.onDone) {
       // Missing critical callbacks: bail out cleanly rather than half-run.
@@ -443,7 +449,7 @@ export class TwinAgent {
     }
 
     const remotePromise = this.tryRemoteAnswer(question, localMatch.contextIds);
-    const minThinkDelay = sleep(this.skipRequested ? 0 : 280);
+    const minThinkDelay = (this.skipRequested || isVoice) ? Promise.resolve() : sleep(240);
     const [remoteData] = await Promise.all([remotePromise, minThinkDelay]);
 
     const response = remoteData
@@ -451,7 +457,7 @@ export class TwinAgent {
           mode: 'workers-ai',
           topic: `${localMatch.topic} · Workers AI`,
           confidence: localMatch.confidence,
-          bubbles: remoteData.bubbles,
+          bubbles: remoteData.bubbles.map((b) => resolveAgeTokens(b)),
           followups: localMatch.followups
         }
       : localMatch;
@@ -459,6 +465,11 @@ export class TwinAgent {
     this.callbacks.onSource?.(response);
     this.callbacks.onTyping?.(false);
     this.callbacks.onTalking?.(true);
+    this.callbacks.onReplyReady?.(response, { voice: isVoice });
+
+    const wordStepDelay = isVoice ? 8 : 20;
+    const wordBatch = isVoice ? 3 : 2;
+    const interBubbleCap = isVoice ? 80 : 320;
 
     for (let i = 0; i < response.bubbles.length; i++) {
       const fullHtml = response.bubbles[i];
@@ -472,6 +483,7 @@ export class TwinAgent {
       if (targetEl) {
         const chunks = tokenizeHtmlChunks(fullHtml);
         let built = '';
+        let recentSpeech = '';
         let wordCount = 0;
 
         for (let c = 0; c < chunks.length; c++) {
@@ -481,11 +493,16 @@ export class TwinAgent {
           }
           built += chunks[c];
           if (!chunks[c].startsWith('<')) {
+            recentSpeech += chunks[c];
             wordCount++;
-            if (wordCount % 2 === 0 || c === chunks.length - 1) {
+            if (wordCount % wordBatch === 0 || c === chunks.length - 1) {
               targetEl.innerHTML = built;
+              if (recentSpeech.trim()) {
+                this.callbacks.onSpeechChunk?.(recentSpeech);
+                recentSpeech = '';
+              }
               this.callbacks.onScroll?.();
-              await sleep(22);
+              await sleep(wordStepDelay);
             }
           }
         }
@@ -496,7 +513,7 @@ export class TwinAgent {
       }
 
       if (i < response.bubbles.length - 1 && !this.skipRequested) {
-        await sleep(Math.min(340, Math.max(150, stripHtml(fullHtml).length * 2.5)));
+        await sleep(Math.min(interBubbleCap, Math.max(isVoice ? 35 : 150, stripHtml(fullHtml).length * (isVoice ? 0.8 : 2.4))));
       }
     }
 
