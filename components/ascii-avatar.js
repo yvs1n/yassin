@@ -809,21 +809,13 @@ export class AsciiAvatar {
 
   startTalkingLoop() {
     if (this.raf || this.reduceMotion) return;
-    this.lastTime = performance.now() - 24;
+    this.lastTime = performance.now() - 16;
     const step = (now) => {
       if (!this.isTalking && !this.isThinking && !this.isListening && now > this.exprDecayAt && now > this.pokeUntil) {
-        // Hovering directly over the avatar adds minimal head motion; eyes track cursor across the entire Hero section
-        if (this.pointer) {
-          const hx = Math.max(-1, Math.min(1, ((this.pointer.x / Math.max(1, this.canvas.width)) - 0.486) / 0.28));
-          const hy = Math.max(-1, Math.min(1, ((this.pointer.y / Math.max(1, this.canvas.height)) - 0.25) / 0.28));
-          this.targetHeadX = hx * 0.95;
-          this.targetHeadY = hy * 0.65;
-          this.targetHeadTilt = hx * 0.011;
-        } else {
-          this.targetHeadTilt = 0;
-          this.targetHeadX = 0;
-          this.targetHeadY = 0;
-        }
+        // Keep head/torso steady on hover (silhouette spotlight only); eyes track cursor across the Hero section
+        this.targetHeadTilt = 0;
+        this.targetHeadX = 0;
+        this.targetHeadY = 0;
 
         if (this.gaze) {
           this.targetEyeShiftX = this.gaze.nx * 0.95;
@@ -836,7 +828,7 @@ export class AsciiAvatar {
         this.targetSquint = 0;
       }
 
-      if (this.visible && now - this.lastTime >= 24) {
+      if (this.visible && now - this.lastTime >= 15) {
         const dt = Math.min(80, now - this.lastTime);
         this.lastTime = now;
 
@@ -967,9 +959,8 @@ export class AsciiAvatar {
     heroScope.addEventListener('pointermove', (e) => {
       if (e.pointerType === 'touch' || !this.visible) return;
 
-      const rect = (this.canvasRect && this.canvasRect.width)
-        ? this.canvasRect
-        : (this.canvasRect = this.canvas.getBoundingClientRect());
+      const rect = this.canvas.getBoundingClientRect();
+      this.canvasRect = rect;
       if (!rect.width || !rect.height) return;
 
       // Eyes follow cursor across the entire hero section
@@ -979,7 +970,7 @@ export class AsciiAvatar {
       const ny = Math.max(-1, Math.min(1, (e.clientY - eyeAnchorY) / Math.max(180, window.innerHeight * 0.45)));
       this.gaze = { nx, ny };
 
-      // Body lean + spotlight highlight apply only when cursor hovers directly over the avatar canvas
+      // Spotlight hover highlight applies directly over the ASCII silhouette (excluding the chat dock)
       const overDock = dock ? dock.contains(e.target) : false;
       const overCanvas =
         !overDock &&
@@ -1001,9 +992,8 @@ export class AsciiAvatar {
 
       if (!this.reduceMotion && !this.isTalking && !this.isThinking && !this.isListening && performance.now() > this.pokeUntil) {
         this.startTalkingLoop();
-      } else {
-        this.scheduleDraw();
       }
+      this.scheduleDraw();
     }, { passive: true });
 
     this.canvas.addEventListener('click', (e) => {
