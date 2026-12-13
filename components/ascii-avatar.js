@@ -89,6 +89,7 @@ export class AsciiAvatar {
     const W = Math.round(this.crop.cols * this.aspect * this.fs);
     const H = Math.round(this.crop.rows * this.fs);
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    this.dpr = dpr;
 
     this.canvas.width = Math.round(W * dpr);
     this.canvas.height = Math.round(H * dpr);
@@ -150,61 +151,103 @@ export class AsciiAvatar {
   draw() {
     if (!this.ready || !this.crop || !this.baseCanvas) return;
     const { cols, rows } = this.crop;
-    const cw = this.fs * this.aspect;
 
     this.ctx.save();
     this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     this.ctx.drawImage(this.baseCanvas, 0, 0);
 
-    // Lower-lip / chin deformation driven by real speech cadence (zero twitchy glyphs)
-    if (this.mouthOpen > 0.02) {
-      const cwDev = this.canvas.width / cols;
-      const chDev = this.canvas.height / rows;
-      const xLeft = Math.round(cols * 0.43 * cwDev);
-      const xRight = Math.round(cols * 0.57 * cwDev);
-      const midX = (xLeft + xRight) * 0.5;
-      const halfW = Math.max(1, (xRight - xLeft) * 0.5);
+    // Talking mouth: resample crisp ASCII glyphs on the exact monospace grid
+    // centered on the real mouth seam (col ~68 / row ~30 on the 140x102 grid),
+    // keeping cheeks untouched and parting only inside the lip corners.
+    if (this.mouthOpen > 0.04 && this.field) {
+      const { tone, isSubject, rimFacing } = this.field;
+      const ramp = RAMPS[this.ramp] || RAMPS.classic;
+      const top = ramp.length - 1;
+      const rimFloor = Math.max(1, Math.ceil(top * 0.22));
+      const dpr = this.dpr || 1;
 
-      const seamYDev = Math.round(rows * 0.304 * chDev);
-      const chinYDev = Math.round(rows * 0.378 * chDev);
-      const srcH = Math.max(4, chinYDev - seamYDev);
-      const maxDrop = this.mouthOpen * 1.85 * chDev;
+      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      this.ctx.font = `600 ${this.fs}px ${this.font}`;
+      this.ctx.textBaseline = 'top';
+      this.ctx.textRendering = 'optimizeSpeed';
 
-      // Dark oral cavity revealed under anchored upper lip
-      this.ctx.globalCompositeOperation = 'source-over';
-      this.ctx.fillStyle = '#050505';
-      this.ctx.beginPath();
-      this.ctx.ellipse(
-        midX,
-        seamYDev + maxDrop * 0.48,
-        halfW * 0.88,
-        Math.max(1, maxDrop * 0.58),
-        0,
-        0,
-        Math.PI * 2
+      const cw = (this.ctx.measureText('MMMMMMMMMM').width / 10) || (this.fs * this.aspect);
+      const cx = cols * 0.486;    // ~68.0 on 140-col grid (exact center between lip corners)
+      const halfW = cols * 0.045; // ~6.3 cols each side -> stays strictly inside cheeks
+      const mx0 = Math.max(0, Math.floor(cx - halfW));
+      const mx1 = Math.min(cols - 1, Math.ceil(cx + halfW));
+
+      const seam = rows * 0.301;       // ~30.7 (strictly above row 31 lip seam)
+      const chinBottom = rows * 0.375; // ~38.25 (bottom of chin before neck)
+      const my0 = Math.max(0, Math.floor(seam));
+      const my1 = Math.min(rows - 1, Math.ceil(chinBottom));
+
+      this.ctx.clearRect(
+        Math.max(0, mx0 * cw - 0.5),
+        my0 * this.fs,
+        (mx1 - mx0 + 1) * cw + 1,
+        (my1 - my0 + 1) * this.fs
       );
-      this.ctx.fill();
 
-      // Tapered vertical strips shift the real lower lip down while pinning the chin bottom
-      const sliceW = Math.max(2, Math.round(cwDev * 0.9));
-      for (let sx = xLeft; sx < xRight; sx += sliceW) {
-        const sw = Math.min(sliceW, xRight - sx);
-        const u = ((sx + sw * 0.5) - midX) / halfW;
-        const cornerWeight = Math.cos(Math.min(1, Math.abs(u)) * Math.PI * 0.5);
-        const drop = maxDrop * cornerWeight;
-        if (drop < 0.4) continue;
+      for (let y = my0; y <= my1; y++) {
+        const bufs = [];
+        for (let x = mx0; x <= mx1; x++) {
+          const u = (x - cx) / halfW;
+          const cosU = Math.abs(u) >= 1 ? 0 : Math.cos(u * Math.PI * 0.5);
+          const weight = Math.pow(cosU, 1.25);
+          const gap = this.mouthOpen * 1.95 * weight;
 
-        this.ctx.fillStyle = '#050505';
-        this.ctx.fillRect(sx, seamYDev, sw, drop + 0.5);
+          let srcY = y;
+          let inLipHighlight = false;
+          if (gap > 0.2 && y >= seam) {
+            if (y < seam + gap) {
+              // Dark oval cavity cleanly between mustache/upper lip (row 30) and dropped lower lip
+              this.ctx.fillStyle = '#050505';
+              this.ctx.fillRect(x * cw, y * this.fs, cw + 0.5, this.fs + 0.5);
+              continue;
+            }
+            const spanDest = Math.max(0.5, chinBottom - (seam + gap));
+            const spanSrc = Math.max(0.5, chinBottom - (seam + 0.8));
+            const t = Math.max(0, Math.min(1, (y - (seam + gap)) / spanDest));
+            srcY = (seam + 1.0) + t * spanSrc;
+            if (y - (seam + gap) < 1.1) {
+              inLipHighlight = true;
+            }
+          }
 
-        const destH = Math.max(2, srcH - drop);
-        this.ctx.drawImage(
-          this.baseCanvas,
-          sx, seamYDev, sw, srcH,
-          sx, seamYDev + drop, sw, destH
-        );
+          const y0 = Math.max(0, Math.min(rows - 1, Math.floor(srcY)));
+          const y1 = Math.max(0, Math.min(rows - 1, Math.ceil(srcY)));
+          const fy = srcY - y0;
+          const p0 = y0 * cols + x;
+          const p1 = y1 * cols + x;
+          if (!isSubject[p0] && !isSubject[p1]) continue;
+
+          let sampleTone = tone[p0] * (1 - fy) + tone[p1] * fy;
+          if (inLipHighlight) {
+            sampleTone = Math.min(1, sampleTone + 0.14 * weight);
+          }
+          const rim = rimFacing[p0] * (1 - fy) + rimFacing[p1] * fy;
+
+          let idx = Math.round(Math.pow(sampleTone, this.gamma) * top);
+          idx = Math.max(1, Math.min(top, idx));
+          if (rim > 0.45) idx = Math.max(idx, rimFloor);
+
+          const r = rim > 0.6 ? 2 : rim > 0.25 ? 1 : 0;
+          const level = Math.round((idx / top) * (TONE_LEVELS - 1));
+          const k = r * TONE_LEVELS + level;
+          if (!bufs[k]) bufs[k] = new Array(mx1 + 1).fill(' ');
+          bufs[k][x] = ramp[idx];
+        }
+
+        for (let k = 0; k < bufs.length; k++) {
+          if (!bufs[k]) continue;
+          this.ctx.fillStyle = this.pal.css[k];
+          this.ctx.fillText(bufs[k].join(''), 0, y * this.fs);
+        }
       }
+
+      this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
 
     // Silhouette-only spotlight highlight using source-atop
@@ -252,19 +295,17 @@ export class AsciiAvatar {
         return;
       }
 
-      if (this.visible && now - this.lastTime >= 36) {
+      if (this.visible && now - this.lastTime >= 28) {
         this.lastTime = now;
         const t = now * 0.001;
-        const osc =
-          Math.sin(t * 7.6) * 0.44 +
-          Math.sin(t * 12.1) * 0.28 +
-          Math.sin(t * 3.4) * 0.24 +
-          0.34;
+        const syllable = Math.abs(Math.sin(t * 7.8));
+        const cadence = 0.50 + 0.50 * Math.sin(t * 3.7);
+        const envelope = Math.pow(syllable, 0.85) * (0.45 + 0.55 * cadence);
         const target = this.isTalking
-          ? Math.max(0.06, Math.min(1, osc + this.wordPulse))
+          ? Math.min(1, 0.15 + envelope * 0.85 + this.wordPulse)
           : 0;
-        this.wordPulse *= 0.82;
-        this.mouthOpen += (target - this.mouthOpen) * (this.isTalking ? 0.36 : 0.45);
+        this.wordPulse *= 0.80;
+        this.mouthOpen += (target - this.mouthOpen) * (this.isTalking ? 0.58 : 0.48);
         this.draw();
       }
       this.raf = requestAnimationFrame(step);
