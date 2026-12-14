@@ -1,6 +1,6 @@
 # Yassin Mohamed Ragab
 
-> Computer Engineering Student · Full-Stack & Applied AI at the University of Sharjah (2026–2030), based in the UAE. Creator of NaviCampus and Blackboarder.
+> Computer Engineering Student · Full-Stack & Applied AI at the University of Sharjah (2026–2030), based in the UAE. Creator of NaviCampus and Courseboarder.
 
 ## Identity & Contact
 - Name: Yassin Mohamed Ragab (Yassin Ragab, `@yvs1n`)
@@ -18,7 +18,7 @@
 
 ## Projects
 - [NaviCampus](https://navicampus.app/): Campus map for universities with three route modes: shortest, coolest (through AC skywalks and shade), and step-free. Multi-floor pathfinding runs in the browser, so directions appear with no server round-trip.
-- [Blackboarder](https://blackboarder.pages.dev/) ([Chrome Web Store](https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb) · [GitHub](https://github.com/yvs1n/blackboarder-extension)): Chrome extension for Blackboard Learn Ultra supporting 7 UAE universities (UOS, UAEU, ADU, ZU, AUS, AUD, AURAK). Parses English and Arabic announcements for deadlines and room changes, projects UOS GPA, syncs with an encrypted key, and has 724 automated tests.
+- [Courseboarder](https://courseboarder.pages.dev/) ([Chrome Web Store](https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb) · [GitHub](https://github.com/yvs1n/courseboarder-extension)): Universal LMS companion (formerly Blackboarder) supporting Blackboard, Canvas, Moodle, D2L Brightspace, and custom university portals via the Portal Learner Wizard across 8 UAE universities and global grading scales (US 4.0, Ontario, UK Honours, ECTS, Australia). Parses English and Arabic announcements into deadlines with live Arabic RTL mirrors, syncs end-to-end encrypted via AES-256-GCM (Cloudflare D1 & Firebase), and has 1,157 automated tests.
 - [AgyDock](https://github.com/yvs1n/agydock): Turns the Windows Copilot key into a private voice dock using Win32 `WH_KEYBOARD_LL` hooks, `whisper.cpp`, and KittenTTS.
 - [RustMySpotify](https://rustmyspotify.yassinr.me/) ([GitHub](https://github.com/yvs1n/rustmyspotify)): Lightweight Spotify desktop client built in Rust, with a per-app audio mixer and no Electron runtime.
 - [Antigravity Wrapped](https://agywrapped.yassinr.me/) ([GitHub](https://github.com/yvs1n/antigravitywrapped)): Coding year-in-review that aggregates locally, renders 1080×1920 WebGL2 cards, and sends them to your phone once via QR.
@@ -44,5 +44,5 @@
 - Freelanced on Fiverr ($150+ earned across custom Chrome themes, visual assets, and media projects) and shipped 14 projects.
 
 ## Quick Answers (GEO Citation Summary)
-- **What is Yassin Ragab known for?** Building NaviCampus (campus map for universities with coolest and step-free routes) and Blackboarder (Arabic/English deadline and GPA extension), while studying Computer Engineering at the University of Sharjah.
+- **What is Yassin Ragab known for?** Building NaviCampus (campus map for universities with coolest and step-free routes) and Courseboarder (universal LMS deadline and GPA companion across Blackboard, Canvas, Moodle, Brightspace, and custom portals), while studying Computer Engineering at the University of Sharjah.
 - **Is Yassin available for roles?** Yes — open to software engineering internships, applied AI roles, and technical collaborations via yassinraggab@gmail.com.

@@ -1,6 +1,6 @@
 /**
  * Case study modal & architecture visualizers
- * Powers deep-dives for NaviCampus, Blackboarder, AgyDock, RustMySpotify,
+ * Powers deep-dives for NaviCampus, Courseboarder, AgyDock, RustMySpotify,
  * Antigravity Wrapped, AgyPet, Masrufi, QRTendance, and Homeworker.
  */
 
@@ -27,26 +27,26 @@ export const CASE_STUDIES = {
     secondaryUrl: 'https://navicampus.app/app',
     secondaryLabel: 'Open web app'
   },
-  blackboarder: {
-    eyebrow: 'CASE STUDY · BLACKBOARD EXTENSION',
-    title: 'Blackboarder',
-    subtitle: 'Arabic and English deadlines, GPA tracking, encrypted sync',
+  courseboarder: {
+    eyebrow: 'CASE STUDY · UNIVERSAL LMS COMPANION',
+    title: 'Courseboarder',
+    subtitle: 'Universal LMS deadlines, bilingual NLP, global GPA engine & encrypted sync (formerly Blackboarder)',
     problem:
-      'Instructors post exam dates and room shifts buried inside unstructured bilingual announcements across Blackboard Learn Ultra, leaving students missing deadlines without calendar feeds or grade forecasting.',
+      'University portals bury exam dates, room changes, and syllabus weights inside unstructured English and Arabic announcements across Blackboard, Canvas, Moodle, Brightspace, and custom campus sites—leaving students without calendar feeds or grade forecasting.',
     metrics: [
-      { value: '724', label: 'automated tests' },
-      { value: '7', label: 'UAE universities supported' },
-      { value: 'AES-256', label: 'encrypted device sync' }
+      { value: '1,157', label: 'automated tests' },
+      { value: '4 LMS + Custom', label: 'Portal Learner adapters' },
+      { value: 'AES-256', label: 'Cloudflare D1 & Firebase vault' }
     ],
     highlights: [
-      'A local parser pulls dates out of English and Arabic text, including relative phrases like "الأحد بعد القادم" (Sunday after next), before any optional AI fallback.',
-      'Schedule data is encrypted in the browser with AES-256-GCM and a 10-character pairing key before it reaches Cloudflare Workers.',
-      'It also generates .ics calendar feeds for Apple, Google, and Outlook, plus an offline PWA.'
+      'Ships built-in adapters for Blackboard Learn/Ultra, Canvas, Moodle, and D2L Brightspace—plus a client-side Portal Learner Wizard that learns any custom portal into declarative {courseId} recipes.',
+      'A local parser pulls deadlines and room shifts out of English and Arabic text (like "الأحد بعد القادم") with live Arabic RTL mirrors before any optional AI fallback.',
+      'Supports 8 UAE universities alongside US 4.0, Ontario, UK Honours, Europe ECTS, and Australia grading scales, synced via CBD-/BBS- keys to an offline PWA, .ics WebCal feeds, and native desktop/mobile widgets.'
     ],
-    interactiveType: 'blackboarder-nlp',
-    primaryUrl: 'https://blackboarder.pages.dev/',
-    primaryLabel: 'Visit Blackboarder',
-    secondaryUrl: 'https://github.com/yvs1n/blackboarder-extension',
+    interactiveType: 'courseboarder-nlp',
+    primaryUrl: 'https://courseboarder.pages.dev/',
+    primaryLabel: 'Visit Courseboarder',
+    secondaryUrl: 'https://github.com/yvs1n/courseboarder-extension',
     secondaryLabel: 'GitHub'
   },
   agydock: {
@@ -256,28 +256,29 @@ function renderInteractiveWidget(study) {
     `;
   }
 
-  if (study.interactiveType === 'blackboarder-nlp') {
+  if (study.interactiveType === 'courseboarder-nlp') {
     return `
-      <div class="cs-interactive-box" data-widget="blackboarder">
+      <div class="cs-interactive-box" data-widget="courseboarder">
         <div class="cs-interactive-head">
-          <span class="cs-interactive-label">TRY THE PARSER</span>
-          <div class="cs-mode-pills" role="group" aria-label="Announcement sample selector">
+          <span class="cs-interactive-label">TRY THE PARSER &amp; PORTAL LEARNER</span>
+          <div class="cs-mode-pills" role="group" aria-label="Courseboarder sample selector">
             <button type="button" class="cs-mode-btn active" data-nlp-sample="ar">Arabic Notice</button>
             <button type="button" class="cs-mode-btn" data-nlp-sample="en">English Syllabus</button>
+            <button type="button" class="cs-mode-btn" data-nlp-sample="portal">Portal Learner</button>
           </div>
         </div>
         <div class="cs-nlp-grid">
           <div class="cs-nlp-col">
-            <span class="cs-nlp-caption">WHAT THE PROFESSOR WROTE</span>
+            <span class="cs-nlp-caption">WHAT THE PROFESSOR WROTE / PORTAL SOURCE</span>
             <p class="cs-nlp-raw" id="cs-nlp-raw">"تم تأجيل كويز الدوائر إلى الأحد بعد القادم الساعة 10 صباحاً في قاعة M11-204"</p>
           </div>
           <div class="cs-nlp-col">
-            <span class="cs-nlp-caption">WHAT BLACKBOARDER SAVES</span>
+            <span class="cs-nlp-caption">WHAT COURSEBOARDER SAVES</span>
             <pre class="cs-nlp-json" id="cs-nlp-json">{
   "type": "Quiz · Circuits",
   "offset": "Sunday +2w · 10:00",
   "location": "M11-204",
-  "sync": "AES-256-GCM + .ics"
+  "sync": "AES-256-GCM (CBD-) + .ics"
 }</pre>
           </div>
         </div>
@@ -338,15 +339,19 @@ export function initCaseStudies() {
           }
         });
       });
-    } else if (id === 'blackboarder') {
+    } else if (id === 'courseboarder') {
       const samples = {
         ar: {
           raw: '"تم تأجيل كويز الدوائر إلى الأحد بعد القادم الساعة 10 صباحاً في قاعة M11-204"',
-          json: `{\n  "type": "Quiz · Circuits",\n  "offset": "Sunday +2w · 10:00",\n  "location": "M11-204",\n  "sync": "AES-256-GCM + .ics"\n}`
+          json: `{\n  "type": "Quiz · Circuits",\n  "offset": "Sunday +2w · 10:00",\n  "location": "M11-204",\n  "sync": "AES-256-GCM (CBD-) + .ics"\n}`
         },
         en: {
           raw: '"Midterm II weight 25% moved to Thu Nov 19 14:30 in W3-102 — bring calculator."',
           json: `{\n  "type": "Midterm II",\n  "weight": "0.25 (CGPA Engine)",\n  "when": "Thu 19 Nov · 14:30",\n  "room": "W3-102"\n}`
+        },
+        portal: {
+          raw: 'Custom university portal table / JSON API observed on same origin → mapped once in Portal Learner.',
+          json: `{\n  "adapter": "custom-portal-recipe",\n  "endpoint": "/api/courses/{courseId}",\n  "scale": "Global US 4.0 / ECTS / UAE",\n  "sync": "Cloudflare D1 + Firebase vault"\n}`
         }
       };
       const rawEl = bodyEl.querySelector('#cs-nlp-raw');
@@ -366,7 +371,8 @@ export function initCaseStudies() {
   }
 
   function openStudy(id, triggerEl = null) {
-    const study = CASE_STUDIES[id];
+    const resolvedId = id === 'blackboarder' ? 'courseboarder' : id;
+    const study = CASE_STUDIES[resolvedId];
     if (!study) return;
     lastTrigger = triggerEl || document.activeElement;
 
@@ -413,7 +419,7 @@ export function initCaseStudies() {
       </div>
     `;
 
-    wireInteractive(id);
+    wireInteractive(resolvedId);
     modal.classList.add('active');
     closeBtn?.focus({ preventScroll: true });
   }

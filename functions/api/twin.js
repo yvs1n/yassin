@@ -147,7 +147,7 @@ function extractText(result) {
 function buildContextSlice(contextIds = []) {
   const cleanIds = Array.isArray(contextIds) ? contextIds.slice(0, 4) : [];
   // Enrich broad or empty matches with key overview entries so the LLM always has specific facts
-  const fallbackIds = ['navicampus', 'blackboarder', 'experience_teaching_leadership', 'website_features'];
+  const fallbackIds = ['navicampus', 'courseboarder', 'experience_teaching_leadership', 'website_features'];
   const wanted = cleanIds.length && !(cleanIds.length === 1 && cleanIds[0] === 'smalltalk')
     ? cleanIds
     : [...new Set([...cleanIds, ...fallbackIds])].slice(0, 4);

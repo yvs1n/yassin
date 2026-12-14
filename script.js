@@ -8,7 +8,7 @@ import { AsciiAvatar } from './components/ascii-avatar.js?v=44';
 import { initHeroLayout, updateMobileHeroLayout } from './components/hero-layout.js?v=1';
 
 function loadSecondaryUI(avatar) {
-  import('./data/twin-knowledge.js?v=51')
+  import('./data/twin-knowledge.js?v=52')
     .then(({ getYassinAge }) => {
       const age = String(getYassinAge());
       document.querySelectorAll('[data-age-years]').forEach((el) => {
@@ -21,11 +21,11 @@ function loadSecondaryUI(avatar) {
     .then(({ initNeuralCanvas }) => initNeuralCanvas())
     .catch((error) => console.error('Neural canvas failed to load', error));
 
-  import('./components/twin-dock.js?v=71')
+  import('./components/twin-dock.js?v=72')
     .then(({ initTwinDock }) => initTwinDock({ avatar }))
     .catch((error) => console.error('Chat dock failed to load', error));
 
-  import('./components/case-studies.js?v=44')
+  import('./components/case-studies.js?v=45')
     .then(({ initCaseStudies }) => initCaseStudies())
     .catch((error) => console.error('Case studies failed to load', error));
 }

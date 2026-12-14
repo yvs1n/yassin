@@ -54,7 +54,7 @@ export const DOSSIER = {
   linkedin: "https://linkedin.com/in/yassinr",
   stats: {
     reach: "500,000+ views",
-    tests: "724 automated tests",
+    tests: "1,157 automated tests",
     mentored: "1,000+ students in Edexcel Physics & Statistics"
   }
 };
@@ -62,7 +62,7 @@ export const DOSSIER = {
 export const QUESTION_POOLS = [
   [
     "What are your main projects?",
-    "Compare NaviCampus and Blackboarder",
+    "Compare NaviCampus and Courseboarder",
     "What programming languages do you know?",
     "How do I hire or contact you?"
   ],
@@ -74,7 +74,7 @@ export const QUESTION_POOLS = [
   ],
   [
     "What are your grades and honors?",
-    "How does Blackboarder handle Arabic NLP?",
+    "How does Courseboarder handle Arabic NLP?",
     "How do you approach building things?",
     "What roles are you open to?"
   ]
@@ -96,24 +96,25 @@ export const KNOWLEDGE_BASE = [
       "It also has a strict <strong>step-free</strong> mode and compiles floor plans into a graph in your browser, so multi-floor routing is instant with no server round-trip.",
       "You can try it at <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>navicampus.app</a> (<a href='https://navicampus.app/app' target='_blank' rel='noopener' class='tw-link'>open app</a>) or jump to the <a href='#projects' class='tw-link' data-nav-index='1'>Projects section</a>."
     ],
-    followups: ["Compare NaviCampus and Blackboarder", "What tech stack powers NaviCampus?", "How does Blackboarder handle Arabic NLP?"]
+    followups: ["Compare NaviCampus and Courseboarder", "What tech stack powers NaviCampus?", "How does Courseboarder handle Arabic NLP?"]
   },
   {
-    id: "blackboarder",
-    topic: "Blackboarder · deadlines & GPA",
+    id: "courseboarder",
+    topic: "Courseboarder · universal LMS & GPA",
     tags: [
-      "blackboarder", "blackboard", "extension", "chrome", "mv3", "manifest",
-      "lms", "arabic", "bilingual", "nlp", "gpa", "gradebook", "vitest",
+      "courseboarder", "blackboarder", "blackboard", "canvas", "moodle", "brightspace", "d2l",
+      "portal learner", "extension", "chrome", "edge", "firefox", "safari", "mv3",
+      "lms", "arabic", "rtl", "bilingual", "nlp", "gpa", "gradebook", "vitest",
       "tests", "testing", "aes", "encryption", "crypto", "sync", "deadlines",
-      "7 universities", "pwa"
+      "8 universities", "global gpa", "pwa", "d1"
     ],
     bubbles: [
-      "<strong>Blackboarder</strong> is a Chrome extension for Blackboard Learn Ultra supporting 7 UAE universities.",
-      "It runs a local parser that pulls exam deadlines and room changes out of messy English and Arabic announcements (even phrases like <em>الأحد بعد القادم</em>).",
-      "It also projects your weighted UOS GPA, syncs between devices with end-to-end AES-256-GCM encryption and a private 10-character key, and is covered by <strong>724 automated tests</strong>.",
-      "Available on the <a href='https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb' target='_blank' rel='noopener' class='tw-link'>Chrome Web Store</a>, <a href='https://blackboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>blackboarder.pages.dev</a>, and <a href='https://github.com/yvs1n/blackboarder-extension' target='_blank' rel='noopener' class='tw-link'>GitHub</a>."
+      "<strong>Courseboarder</strong> (formerly Blackboarder) is a universal LMS extension and companion PWA supporting Blackboard, Canvas, Moodle, D2L Brightspace, and any custom university portal via its client-side <strong>Portal Learner Wizard</strong>.",
+      "It runs a local parser that pulls exam deadlines and room changes out of messy English and Arabic announcements (even phrases like <em>الأحد بعد القادم</em>) with a full Arabic RTL UI and bilingual task mirrors.",
+      "It supports <strong>8 UAE universities</strong> plus global grading scales (US 4.0, Ontario, UK Honours, ECTS, Australia), syncs with AES-256-GCM encryption via Cloudflare D1 / Firebase (<code>CBD-</code> and legacy <code>BBS-</code> keys), and is verified by <strong>1,157 automated tests</strong>.",
+      "Available on the <a href='https://chromewebstore.google.com/detail/kciflchaejgedgjookkmnkgjhbhhabjb' target='_blank' rel='noopener' class='tw-link'>Chrome Web Store</a>, <a href='https://courseboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>courseboarder.pages.dev</a>, and <a href='https://github.com/yvs1n/courseboarder-extension' target='_blank' rel='noopener' class='tw-link'>GitHub</a>."
     ],
-    followups: ["Compare NaviCampus and Blackboarder", "Tell me about your AI & NLP work", "What is your testing philosophy?"]
+    followups: ["Compare NaviCampus and Courseboarder", "Tell me about your AI & NLP work", "What is your testing philosophy?"]
   },
   {
     id: "flagship",
@@ -121,11 +122,11 @@ export const KNOWLEDGE_BASE = [
     tags: ["flagship", "proudest", "highlight"],
     phrases: ["favorite project", "proudest project", "best project", "flagship project", "top project"],
     bubbles: [
-      "My two main projects are <strong>NaviCampus</strong> and <strong>Blackboarder</strong>—both built to remove real campus friction, not as demos.",
+      "My two main projects are <strong>NaviCampus</strong> and <strong>Courseboarder</strong>—both built to remove real campus friction, not as demos.",
       "<strong>NaviCampus</strong> solves the walk: a browser routing engine that maps multi-floor campus paths and weighs shade and AC, because 45°C is a real constraint here.",
-      "<strong>Blackboarder</strong> solves the admin: Arabic/English deadline parsing, a UOS GPA engine, encrypted sync, and 724 automated tests across the Chrome extension and its companion PWA."
+      "<strong>Courseboarder</strong> (formerly Blackboarder) solves the admin across Blackboard, Canvas, Moodle, Brightspace, and custom portals: Arabic/English deadline parsing, global GPA tracking, AES-256 encrypted sync, and 1,157 automated tests across the extensions and PWA."
     ],
-    followups: ["How does NaviCampus Coolest Route work?", "How does Blackboarder handle Arabic NLP?", "Tell me about your desktop & Rust apps"]
+    followups: ["How does NaviCampus Coolest Route work?", "How does Courseboarder handle Arabic NLP?", "Tell me about your desktop & Rust apps"]
   },
   {
     id: "desktop_rust_ecosystem",
@@ -152,7 +153,7 @@ export const KNOWLEDGE_BASE = [
     ],
     bubbles: [
       "<strong>Core Languages:</strong> HTML5, CSS3, JavaScript (ES6+), Python, and C++ fundamentals.",
-      "<strong>Web, Cloud &amp; Testing:</strong> TypeScript, React 19, Next.js, Vite, Vitest (724 automated tests on Blackboarder), Leaflet, Cloudflare Pages &amp; Workers, and Firebase.",
+      "<strong>Web, Cloud &amp; Testing:</strong> TypeScript, React 19, Next.js, Vite, Vitest (1,157 automated tests on Courseboarder), Leaflet, Cloudflare Pages, D1 &amp; Workers, and Firebase.",
       "<strong>Applied AI &amp; Desktop Tooling:</strong> Gemini &amp; Workers AI, bilingual NLP, whisper.cpp, Chrome MV3, and Rust &amp; C# desktop builds via AI-assisted workflows."
     ],
     followups: ["How do you approach AI engineering?", "What is your testing discipline?", "Tell me about NaviCampus"]
@@ -168,10 +169,10 @@ export const KNOWLEDGE_BASE = [
     ],
     bubbles: [
       "I start with the simplest thing that works: local parsers and fast in-browser inference first, then cloud LLMs where they actually help.",
-      "<strong>Blackboarder</strong> runs a local bilingual Arabic/English parser that pulls deadlines out of campus announcements in the browser.",
+      "<strong>Courseboarder</strong> runs a local bilingual Arabic/English parser and Portal Learner Wizard that extract deadlines and learn custom portals right in the browser.",
       "In school strategy work, I ran generative-AI photo restoration and color enhancement for 100+ graduating seniors, and I use the Gemini API and retrieval pipelines (like this site's assistant) with strict grounding to real facts."
     ],
-    followups: ["How does this AI work?", "Tell me about Blackboarder", "What roles are you open to?"]
+    followups: ["How does this AI work?", "Tell me about Courseboarder", "What roles are you open to?"]
   },
   {
     id: "education_honors",
@@ -232,7 +233,7 @@ export const KNOWLEDGE_BASE = [
       "I build software I wish existed on campus and on my own machine.",
       "Most of what I make starts with a small annoyance—a deadline buried in an announcement, a walk across 45°C concrete, a 300 MB app doing a 3 MB job. I strip it down and ship something fast."
     ],
-    followups: ["Compare NaviCampus and Blackboarder", "What is your tech stack?", "How does this AI work?"]
+    followups: ["Compare NaviCampus and Courseboarder", "What is your tech stack?", "How does this AI work?"]
   },
   {
     id: "live_projects",
@@ -243,7 +244,7 @@ export const KNOWLEDGE_BASE = [
     ],
     bubbles: [
       "Every project is live right now:",
-      "1. <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>NaviCampus</a> — shortest, coolest, and step-free campus routes<br>2. <a href='https://blackboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Blackboarder</a> — Arabic/English deadline and GPA extension<br>3. <a href='https://rustmyspotify.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>RustMySpotify</a> · <a href='https://agywrapped.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>Antigravity Wrapped</a> · <a href='https://agypet.pages.dev/' target='_blank' rel='noopener' class='tw-link'>AgyPet</a>",
+      "1. <a href='https://navicampus.app/' target='_blank' rel='noopener' class='tw-link'>NaviCampus</a> — shortest, coolest, and step-free campus routes<br>2. <a href='https://courseboarder.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Courseboarder</a> — universal LMS deadlines, Portal Learner &amp; GPA companion<br>3. <a href='https://rustmyspotify.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>RustMySpotify</a> · <a href='https://agywrapped.yassinr.me/' target='_blank' rel='noopener' class='tw-link'>Antigravity Wrapped</a> · <a href='https://agypet.pages.dev/' target='_blank' rel='noopener' class='tw-link'>AgyPet</a>",
       "4. <a href='https://elementaa.vercel.app/' target='_blank' rel='noopener' class='tw-link'>Elementa</a> · <a href='https://bc101.pages.dev/' target='_blank' rel='noopener' class='tw-link'>BC101</a> · <a href='https://masrufi.pages.dev/' target='_blank' rel='noopener' class='tw-link'>Masrufi</a> · <a href='https://tranz.pages.dev/' target='_blank' rel='noopener' class='tw-link'>TranZ</a> — jump into the <a href='#projects' class='tw-link' data-nav-index='1'>Projects section</a> for details."
     ],
     followups: ["How does NaviCampus Coolest Route work?", "Tell me about your desktop & Rust apps", "How do I hire or contact you?"]
@@ -275,7 +276,7 @@ export const KNOWLEDGE_BASE = [
       "I'm a small assistant built into this site. I match your question against Yassin's verified notes using BM25 scoring—and when Workers AI is connected, Llama 3.3 70B crafts grounded, conversational answers while the ASCII face animates in sync.",
       "That covers typo correction, stemming, follow-ups like 'and the stack?', comparisons across projects, and direct email forwarding right from the chat bar."
     ],
-    followups: ["What's in the hero section?", "Compare NaviCampus and Blackboarder", "How do I hire or contact you?"]
+    followups: ["What's in the hero section?", "Compare NaviCampus and Courseboarder", "How do I hire or contact you?"]
   },
   {
     id: "website_features",
@@ -304,7 +305,7 @@ export const KNOWLEDGE_BASE = [
     phrases: ["who is yassin", "who are you", "tell me about yourself", "tell me about yassin"],
     bubbles: [
       "Hey — I'm <strong>Yassin Mohamed Ragab</strong> (<code>@yvs1n</code>), an {{AGE}}-year-old Computer Engineering student at the University of Sharjah (2026–2030) and a Full-Stack &amp; Applied AI builder based in the UAE.",
-      "I focus on software that removes everyday friction: <strong>NaviCampus</strong> (coolest &amp; step-free campus routing), <strong>Blackboarder</strong> (bilingual Arabic/English LMS extension across 7 UAE universities, 724 automated tests), and lightweight native desktop apps in Rust &amp; C# like <strong>AgyDock</strong> and <strong>RustMySpotify</strong>.",
+      "I focus on software that removes everyday friction: <strong>NaviCampus</strong> (coolest &amp; step-free campus routing), <strong>Courseboarder</strong> (formerly Blackboarder — universal LMS companion across Blackboard, Canvas, Moodle, Brightspace &amp; custom portals, 1,157 tests), and lightweight native desktop apps in Rust &amp; C# like <strong>AgyDock</strong> and <strong>RustMySpotify</strong>.",
       "Outside university, I mentored <strong>1,000+ students</strong> as a Pearson Edexcel Teaching Assistant in Physics &amp; Statistics and grew school digital channels past <strong>500,000+ views</strong>."
     ],
     followups: ["What are your main projects?", "What's in the hero section?", "How do I hire or contact you?"]
@@ -404,10 +405,10 @@ export const GENERAL_FALLBACK = {
   topic: "Knowledge Boundary",
   bubbles: [
     "I don't have a verified record for that exact detail—I avoid guessing outside Yassin's documented engineering work and CV.",
-    "Try asking specifically about <strong>NaviCampus</strong>, <strong>Blackboarder</strong>, his <strong>languages &amp; stack</strong>, <strong>teaching/leadership</strong>, or <strong>hiring &amp; CV</strong>—or send him a direct note via <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a>."
+    "Try asking specifically about <strong>NaviCampus</strong>, <strong>Courseboarder</strong>, his <strong>languages &amp; stack</strong>, <strong>teaching/leadership</strong>, or <strong>hiring &amp; CV</strong>—or send him a direct note via <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a>."
   ],
   followups: [
-    "Compare NaviCampus and Blackboarder",
+    "Compare NaviCampus and Courseboarder",
     "What programming languages do you know?",
     "How do I hire or contact you?"
   ]
@@ -429,7 +430,7 @@ Core Portfolio & Website Facts:
 - Experience & Impact: Pearson Edexcel Teaching Assistant across IGCSE Physics, AS-Level Physics, and A-Level Statistics 1 (1,000+ students mentored, assessments graded, parent liaison); GEMS RAK Head of Digital Strategy (grew social accounts to 500,000+ views, 100k+ viral clip, GenAI photo restoration for 100+ seniors, birthday calendar automation); Fiverr freelance work ($150+ revenue).
 - Flagship Projects:
   1. NaviCampus (navicampus.app): Multi-tenant spatial campus navigation for UOS with Shortest, Coolest Route (weighted through AC skywalks & shade against 45°C heat), and strict Step-Free accessibility routes. Compiles multi-floor CAD/vector floor plans in-browser with zero server round-trip (Vite, TypeScript, Leaflet/Canvas, Firestore, Cloudflare Pages).
-  2. Blackboarder (blackboarder.pages.dev, Chrome Web Store): Bilingual Chrome MV3 extension for Blackboard Learn Ultra across 7 UAE universities (UOS, UAEU, ADU, ZU, AUS, AUD, AURAK). Parses Arabic & English colloquial announcements into deadlines, projects Term SGPA & CGPA, syncs zero-knowledge AES-256-GCM across devices via 10-char keys with no accounts, generates live .ics WebCal feeds + companion PWA, verified by 724 automated Vitest tests.
+  2. Courseboarder (formerly Blackboarder — courseboarder.pages.dev, Chrome Web Store, Edge, Firefox, Safari): Universal LMS extension & companion PWA supporting Blackboard, Canvas, Moodle, Brightspace, and custom university portals via the client-side Portal Learner Wizard. Parses Arabic & English announcements into deadlines with live Arabic RTL mirrors, supports 8 UAE universities (UOS, UAEU, ADU, ZU, AUS, AUD, AURAK, BUiD) plus global grading scales (US 4.0, Ontario, UK Honours, ECTS, Australia), syncs zero-knowledge AES-256-GCM across Cloudflare D1 & Firebase (CBD-/BBS- keys), generates .ics WebCal feeds + multi-platform widgets, verified by 1,157 automated Vitest tests.
 - Desktop & Web Projects: AgyDock (Windows Copilot-key voice dock via Win32 WH_KEYBOARD_LL hooks, whisper.cpp, KittenTTS), RustMySpotify (electron-free Rust desktop client + per-app Windows mixer), Antigravity Wrapped (agywrapped.yassinr.me — local aggregator + WebGL2 1080x1920 cards + one-time QR phone transfer), AgyPet (~429 KB C# .NET 8 NativeAOT desktop pet tracking 20 coding states), Masrufi (AED budgeting + iPhone Action Button webhook), QRTendance (rotating QR + geolocation), Homeworker, Elementa, BC101, Spy Game (WebSockets), TranZ (CodeX UAE finalist), FundFair, SSFIM.
 - This Website (yassinr.me): Single-page panel site with a 168-col Canvas 2D ASCII avatar in the Hero section (cursor-tracking eyes anywhere in Hero, hover-only subtle lean, escalating poke annoyance with a !! badge, ? thinking indicator), 3D WebGL neural-constellation background with optional mobile gyro tilt, hybrid BM25 + Workers AI chat, fast Whisper v3-turbo voice mode, and direct Formspree chat email sending.
 - Stack: TypeScript, JS (ES6+), Python, Rust, C# (.NET 8 NativeAOT), HTML/CSS, React 19, Next.js, Vite, Vitest, Chrome MV3, Leaflet, WebGL, Canvas 2D, GSAP, Cloudflare Pages/Workers/DO, Firebase/Firestore, Whisper/KittenTTS, Gemini API.

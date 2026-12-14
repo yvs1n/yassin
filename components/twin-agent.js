@@ -4,7 +4,7 @@
  * multi-turn coreference, multi-topic answer synthesis, and optional Cloudflare Workers AI (/api/twin).
  */
 
-import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=51';
+import { QUESTION_POOLS, KNOWLEDGE_BASE, GENERAL_FALLBACK, resolveAgeTokens } from '../data/twin-knowledge.js?v=52';
 
 const FORMSPREE_ENDPOINT = 'https://formspree.io/f/xbloobvk';
 const YASSIN_EMAILS = new Set([
@@ -58,7 +58,7 @@ function suggestEmailSubject(message, name) {
   if (/\b(collab|collaborat|partner|project|startup|freelance|work together)\b/i.test(message)) {
     return 'Collaboration Inquiry (via Portfolio AI)';
   }
-  if (/\b(navicampus|blackboarder|agydock|rustmyspotify|agypet|masrufi)\b/i.test(message)) {
+  if (/\b(navicampus|courseboarder|blackboarder|agydock|rustmyspotify|agypet|masrufi)\b/i.test(message)) {
     return 'Project Inquiry (via Portfolio AI)';
   }
   return name && name !== 'Portfolio Visitor'
@@ -181,6 +181,11 @@ const SYNONYMS = {
   crypto: ['encryption', 'aes', 'sync'],
   encrypt: ['encryption', 'aes', 'sync'],
   encrypted: ['encryption', 'aes', 'sync'],
+  blackboarder: ['courseboarder', 'lms', 'extension'],
+  canvas: ['courseboarder', 'lms'],
+  moodle: ['courseboarder', 'lms'],
+  brightspace: ['courseboarder', 'lms'],
+  d2l: ['courseboarder', 'lms'],
   app: ['apps', 'projects', 'live'],
   apps: ['projects', 'desktop', 'live'],
   project: ['projects', 'flagship', 'built'],
