@@ -259,7 +259,7 @@ export const KNOWLEDGE_BASE = [
     ],
     bubbles: [
       "I'm open to <strong>software engineering internships</strong>, <strong>AI roles</strong>, and technical collaborations (UAE or remote).",
-      "Download my <a href='cv.pdf?v=2' target='_blank' rel='noopener' class='tw-link'>CV (PDF)</a> or see code at <a href='https://github.com/yvs1n' target='_blank' rel='noopener' class='tw-link'>github.com/yvs1n</a>.",
+      "Download my <a href='cv.pdf?v=3' target='_blank' rel='noopener' class='tw-link'>CV (PDF)</a> or see code at <a href='https://github.com/yvs1n' target='_blank' rel='noopener' class='tw-link'>github.com/yvs1n</a>.",
       "Fastest direct contact: <a href='mailto:yassinraggab@gmail.com' class='tw-link'>yassinraggab@gmail.com</a> · <a href='https://linkedin.com/in/yassinr' target='_blank' rel='noopener' class='tw-link'>LinkedIn</a> — or tell me your email and message right here and I'll send it directly to his inbox."
     ],
     followups: ["What are your main projects?", "What programming languages do you know?", "What are your grades and honors?"]
